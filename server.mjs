@@ -2,15 +2,18 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 
+export const securityHeaders = new Map([
+  ["X-Content-Type-Options", "nosniff"],
+  ["Referrer-Policy", "no-referrer"],
+  ["X-Frame-Options", "DENY"],
+  ["Permissions-Policy", "camera=(), microphone=(), geolocation=()"],
+  [
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
+  ],
+]);
+
 const root = resolve("dist");
-
-const portSetting = process.env.PORT;
-
-const port = Number(portSetting === undefined || portSetting === "" ? 4319 : portSetting);
-
-const hostSetting = process.env.HOST;
-
-const host = hostSetting === undefined || hostSetting === "" ? "127.0.0.1" : hostSetting;
 
 const mime = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -29,14 +32,7 @@ const mime = new Map([
  * @param {import("node:http").ServerResponse} res
  */
 async function serveRequest(req, res) {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  res.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'",
-  );
+  res.setHeaders(securityHeaders);
 
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405);
@@ -97,19 +93,26 @@ async function serveRequest(req, res) {
   }
 }
 
-createServer((req, res) => {
-  serveRequest(req, res).catch((error) => {
-    // oxlint-disable-next-line no-console -- Surface unexpected request failures instead of leaving a rejected promise unhandled.
-    console.error("Local request failed:", error);
+if (import.meta.main) {
+  const portSetting = process.env.PORT;
+  const port = Number(portSetting === undefined || portSetting === "" ? 4319 : portSetting);
+  const hostSetting = process.env.HOST;
+  const host = hostSetting === undefined || hostSetting === "" ? "127.0.0.1" : hostSetting;
 
-    if (res.headersSent) {
-      res.destroy();
-    } else {
-      res.writeHead(500);
-      res.end("Server error");
-    }
+  createServer((req, res) => {
+    serveRequest(req, res).catch((error) => {
+      // oxlint-disable-next-line no-console -- Surface unexpected request failures instead of leaving a rejected promise unhandled.
+      console.error("Local request failed:", error);
+
+      if (res.headersSent) {
+        res.destroy();
+      } else {
+        res.writeHead(500);
+        res.end("Server error");
+      }
+    });
+  }).listen(port, host, () => {
+    // oxlint-disable-next-line no-console -- The local server reports its listening URL to the operator.
+    console.log(`Holdfast at http://${host}:${port}`);
   });
-}).listen(port, host, () => {
-  // oxlint-disable-next-line no-console -- The local server reports its listening URL to the operator.
-  console.log(`Holdfast at http://${host}:${port}`);
-});
+}
