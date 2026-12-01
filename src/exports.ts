@@ -26,7 +26,7 @@ const htmlEntities = new Map([
   ["'", "&#39;"],
 ]);
 
-export function escapeHTML(value: string): string {
+function escapeHTML(value: string): string {
   return value.replaceAll(/[&<>"']/g, (c) => htmlEntities.get(c) ?? c);
 }
 

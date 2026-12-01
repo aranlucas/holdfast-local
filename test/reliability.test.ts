@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import JSZip from "jszip";
 import { blankPurchase } from "@/model";
 import { exportBackup, importBackup } from "@/backup";
-import { exportPacket, packetHTML } from "@/exports";
+import { exportPacket } from "@/exports";
 
 it("exports proof after restoring evidence extension metadata", async () => {
   const purchase = {
@@ -17,7 +17,6 @@ it("exports proof after restoring evidence extension metadata", async () => {
   const parts = await exportBackup([purchase]);
   const [restored] = await importBackup(parts.map((part) => new File([part.blob], part.name)));
   expect(restored.evidence).toHaveProperty("futureField", null);
-  expect(packetHTML(restored)).toContain("Extension proof");
   const zip = await JSZip.loadAsync(await (await exportPacket(restored)).arrayBuffer());
   expect(await zip.file("proof-packet.html")?.async("string")).toContain("Extension proof");
 

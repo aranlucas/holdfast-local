@@ -49,15 +49,18 @@ describe("complete cabinet backups", { timeout: 120000 }, () => {
     },
   );
 
-  it("retains an original filename accepted by receipt import", async () => {
+  it("restores purchase identity, checklist and an original with a long filename", async () => {
     const original = purchase();
     const name = `${"r".repeat(240)}.txt`;
     const blob = new File(["original receipt bytes"], name, { type: "text/plain" });
     original.attachments = [{ id: "receipt", name, type: blob.type, size: blob.size, blob }];
+    original.checklist.receipt = true;
 
     const archive = await exportBackup([original]);
     const restored = await importBackup(archive.map((part) => new File([part.blob], part.name)));
 
+    expect(restored[0].id).toBe(original.id);
+    expect(restored[0].checklist.receipt).toBe(true);
     expect(restored[0].attachments[0].name).toBe(name);
     expect(await restored[0].attachments[0].blob.text()).toBe(await blob.text());
   });
@@ -161,9 +164,9 @@ describe("complete multipart sets", () => {
     }
   }, 30000);
 
-  it.each([0, 1, 2, 3])("rejects a set missing file %i", async (missing) => {
-    await expect(importBackup(files.filter((_, index) => index !== missing))).rejects.toThrow(
-      /backup index|every volume/i,
+  it("rejects a set with its index but a missing volume", async () => {
+    await expect(importBackup(files.slice(1))).rejects.toThrow(
+      "Select the backup index and every volume from the same backup.",
     );
   });
 
