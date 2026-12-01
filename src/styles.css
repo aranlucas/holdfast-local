@@ -868,6 +868,7 @@ main {
   max-width: calc(100vw - 40px);
   max-height: calc(100dvh - 64px);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .modal.wide {
   width: 1000px;
@@ -2132,6 +2133,7 @@ main {
     gap: 18px;
   }
   .verify-rail li button {
+    min-height: 44px;
     font-size: 11px;
     gap: 6px;
   }
@@ -2156,7 +2158,7 @@ main {
   .field input,
   .field select,
   .field textarea {
-    font-size: 13px;
+    font-size: 16px;
   }
   .form-grid {
     gap: 12px;

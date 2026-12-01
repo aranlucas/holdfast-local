@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, FileText } from "lucide-react";
 import type { EvidenceKey, Policy, Purchase } from "./model";
 import { formatDate, returnDeadline, purchaseIssues, warrantyDeadline } from "./model";
@@ -41,6 +41,16 @@ export function Verifier({ initial, onClose, onSave, busy, queueProgress }: Veri
   const [step, setStep] = useState(0);
   const [confirmed, setConfirmed] = useState([false, false, false]);
   const [errors, setErrors] = useState<string[]>([]);
+
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(step);
+
+  useEffect(() => {
+    if (previousStep.current !== step) {
+      stepHeading.current?.focus();
+      previousStep.current = step;
+    }
+  }, [step]);
 
   const titles = ["The purchase", "The date", "The policy"];
 
@@ -132,6 +142,7 @@ export function Verifier({ initial, onClose, onSave, busy, queueProgress }: Veri
                       setErrors([]);
                     }
                   }}
+                  aria-current={step === i ? "step" : undefined}
                   disabled={i > step || busy}
                 >
                   <span>{step > i ? <Check size={15} /> : i + 1}</span>
@@ -160,7 +171,7 @@ export function Verifier({ initial, onClose, onSave, busy, queueProgress }: Veri
             </div>
           ) : null}
           <div className="step-kicker">Fact {step + 1} of 3</div>
-          <h3>
+          <h3 ref={stepHeading} tabIndex={-1}>
             {step === 0
               ? "What did you buy?"
               : step === 1
