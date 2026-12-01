@@ -59,11 +59,11 @@ asynchronous failures, unchanged durable data and successful retries.
   failures must not become successful partial results. Avoid logging receipt
   text, documents or backup contents.
 
-`server.mjs` serves GET/HEAD with path containment, SPA fallback, `/health`, caching
-and security headers. `public/_headers` supplies the Cloudflare Pages headers;
-keep the two header policies aligned. Production assets, including lazy PDF and
-backup code and the PDF worker, are precached locally. Development does not
-register the offline cache.
+`server.mjs` serves GET/HEAD with path containment, SPA fallback, `/health`, and
+caching. It defines the security policy for Node responses and the Cloudflare
+Pages `_headers` file emitted by the production build. Production assets,
+including lazy PDF and backup code and the PDF worker, are precached locally.
+Development does not register the offline cache.
 
 ## Refactoring and test priorities
 

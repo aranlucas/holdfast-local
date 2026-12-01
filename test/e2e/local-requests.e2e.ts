@@ -1,6 +1,32 @@
 import { test, expect } from "@playwright/test";
 import { collectExternalRequests } from "@test/helpers/external-requests";
 
+test("Node responses and the Pages build carry the same security headers", async ({ request }) => {
+  const health = await request.get("/health");
+  const pages = await request.get("/_headers");
+  expect(health.ok()).toBe(true);
+  expect(pages.ok()).toBe(true);
+
+  const headers = health.headers();
+
+  const globalHeaders = [
+    "X-Content-Type-Options",
+    "Referrer-Policy",
+    "X-Frame-Options",
+    "Permissions-Policy",
+    "Content-Security-Policy",
+  ].map((name) => {
+    const value = headers[name.toLowerCase()];
+    expect(value, name).toBeTruthy();
+
+    return `  ${name}: ${value}`;
+  });
+
+  expect(await pages.text()).toBe(
+    ["/*", ...globalHeaders, "/sw.js", "  Cache-Control: no-cache", ""].join("\n"),
+  );
+});
+
 test("local-request checks reject prefix-matching ports across pages", async ({
   page,
   context,
