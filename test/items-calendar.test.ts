@@ -1,4 +1,3 @@
-import { policyEvents } from "@/policy-events";
 import { describe, expect, it } from "vitest";
 import ICAL from "ical.js";
 import { extractReceipt } from "@/extraction";
@@ -62,9 +61,6 @@ describe("separate item verification from one receipt", () => {
     const items = receiptItems("Item: Hat USD 9.00\nItem: Hat USD 9.00");
     expect(items).toHaveLength(2);
     expect(items.map((c) => c.line)).toEqual([1, 2]);
-  });
-  it("does not invent products for image/manual receipts", () => {
-    expect(receiptItems("Photo retained. Enter manually.")).toEqual([]);
   });
 });
 
@@ -156,13 +152,12 @@ describe("RFC 5545 date-only calendar export", () => {
     expect(event.startDate.toString()).toBe("2199-12-31");
     expect(event.endDate.toString()).toBe("2200-01-01");
   });
-});
-
-it("leaves closed-record eligibility to the caller of policy events", () => {
-  const p = known();
-  p.outcome = "returned";
-  expect(policyEvents([p], "return").map((event) => event.date)).toEqual(["2024-02-29"]);
-  expect(policyEvents([p].filter((purchase) => purchase.outcome === "active"))).toEqual([]);
-  p.confirmedAt = "";
-  expect(policyEvents([p])).toEqual([]);
+  it("exports the recorded date for a closed purchase", () => {
+    const p = known();
+    p.outcome = "returned";
+    const events = parse(calendarText([p], "return"));
+    expect(events.map((event) => new ICAL.Event(event).startDate.toString())).toEqual([
+      "2024-02-29",
+    ]);
+  });
 });

@@ -96,8 +96,6 @@ export const backupRecord = z
     }
   });
 
-export const validateBackupRecord = backupRecord.parse.bind(backupRecord);
-
 export const legacyBackupManifest = z.object({
   schemaVersion: z.literal(1),
   purchases: z.array(backupRecord),
