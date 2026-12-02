@@ -85,7 +85,7 @@ export async function exportPacket(p: Purchase): Promise<Blob> {
 
   for (const a of p.attachments) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- Keep evidence reads sequential and preserve archive insertion, validation and fail-fast order.
-    zip.file(`evidence/${a.id}-${safeName(a.name)}`, await a.blob.arrayBuffer());
+    zip.file(`evidence/${a.id}-${safeName(a.name)}`, await a.blob.arrayBuffer()); // react-doctor-disable-line async-await-in-loop
   }
 
   return zip.generateAsync({ type: "blob", compression: "DEFLATE" });

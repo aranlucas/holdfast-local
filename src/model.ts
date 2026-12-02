@@ -55,6 +55,17 @@ export type Purchase = {
   confirmedAt: string;
 };
 
+export type VerificationDraft = Omit<Purchase, "policy"> & {
+  policy: Omit<Policy, "returnDays" | "warrantyMonths"> & {
+    returnDays: number | null;
+    warrantyMonths: number | null;
+  };
+};
+
+function validDuration(value: number | null, maximum: number): value is number {
+  return value !== null && Number.isInteger(value) && value >= 1 && value <= maximum;
+}
+
 export function purchaseMetadata(p: Purchase) {
   return {
     ...p,
@@ -237,7 +248,7 @@ export function formatDate(date: string | null, long = false): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export function returnDeadline(p: Purchase): Deadline {
+export function returnDeadline(p: VerificationDraft): Deadline {
   const rule = p.policy;
 
   if (rule.returnMode === "unknown") {
@@ -281,7 +292,7 @@ export function returnDeadline(p: Purchase): Deadline {
     };
   }
 
-  if (!Number.isInteger(rule.returnDays) || rule.returnDays < 1 || rule.returnDays > 3650) {
+  if (!validDuration(rule.returnDays, 3650)) {
     return {
       date: null,
       state: "unknown",
@@ -304,7 +315,7 @@ export function returnDeadline(p: Purchase): Deadline {
   }
 }
 
-export function warrantyDeadline(p: Purchase): Deadline {
+export function warrantyDeadline(p: VerificationDraft): Deadline {
   const rule = p.policy;
 
   if (rule.warrantyMode === "unknown") {
@@ -347,11 +358,7 @@ export function warrantyDeadline(p: Purchase): Deadline {
     };
   }
 
-  if (
-    !Number.isInteger(rule.warrantyMonths) ||
-    rule.warrantyMonths < 1 ||
-    rule.warrantyMonths > 1200
-  ) {
+  if (!validDuration(rule.warrantyMonths, 1200)) {
     return {
       date: null,
       state: "unknown",
@@ -434,7 +441,7 @@ export type ValidationGroup = "facts" | "dates" | "policy";
 
 export type PurchaseIssue = { group: ValidationGroup; message: string };
 
-export function purchaseIssues(p: Purchase): PurchaseIssue[] {
+export function purchaseIssues(p: VerificationDraft): PurchaseIssue[] {
   const errors: PurchaseIssue[] = [];
   const report = (group: ValidationGroup, message: string) => errors.push({ group, message });
 
@@ -480,17 +487,11 @@ export function purchaseIssues(p: Purchase): PurchaseIssue[] {
     });
   }
 
-  if (
-    q.returnMode === "days" &&
-    (!Number.isInteger(q.returnDays) || q.returnDays < 1 || q.returnDays > 3650)
-  ) {
+  if (q.returnMode === "days" && !validDuration(q.returnDays, 3650)) {
     report("policy", "Return days must be a whole number from 1 to 3650.");
   }
 
-  if (
-    q.warrantyMode === "months" &&
-    (!Number.isInteger(q.warrantyMonths) || q.warrantyMonths < 1 || q.warrantyMonths > 1200)
-  ) {
+  if (q.warrantyMode === "months" && !validDuration(q.warrantyMonths, 1200)) {
     report("policy", "Warranty months must be a whole number from 1 to 1200.");
   }
 

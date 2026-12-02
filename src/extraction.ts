@@ -229,7 +229,7 @@ export async function readReceiptFile(file: File): Promise<Purchase> {
 
       for (let i = 1; i <= pdf.numPages; i++) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- Read PDF pages in document order with only one page extraction active at a time.
-        const content = await (await pdf.getPage(i)).getTextContent();
+        const content = await (await pdf.getPage(i)).getTextContent(); // react-doctor-disable-line async-await-in-loop
         pages.push(pdfPageText(content.items));
       }
 

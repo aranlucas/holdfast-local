@@ -5,9 +5,12 @@ import { downloadBlob } from "./exports";
 import type { BackupPart } from "./backup-archive";
 import { Notice } from "./ui";
 
+const deviceTimeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
   const [error, setError] = useState("");
-  const [working, setWorking] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "working" | "saving">("idle");
+  const working = phase !== "idle";
   const [clear, setClear] = useState(false);
   const [success, setSuccess] = useState("");
   const [backupParts, setBackupParts] = useState<BackupPart[]>([]);
@@ -15,7 +18,6 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
   const file = useRef<HTMLInputElement>(null);
   const disabled = busy || working;
   const operation = useRef<AbortController | null>(null);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => () => operation.current?.abort(), []);
 
@@ -23,7 +25,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
     operation.current?.abort();
     const controller = new AbortController();
     operation.current = controller;
-    setWorking(true);
+    setPhase("working");
     setError("");
     setSuccess("");
 
@@ -32,7 +34,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
 
   function cancelOperation() {
     operation.current?.abort();
-    setWorking(false);
+    setPhase("idle");
     setSuccess("Backup operation canceled.");
 
     if (file.current) {
@@ -40,19 +42,9 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
     }
   }
 
-  function finishOperation(controller: AbortController, clearInput = false) {
-    if (operation.current !== controller) {
-      return;
-    }
-
-    setSaving(false);
-
-    if (!controller.signal.aborted) {
-      setWorking(false);
-    }
-
-    if (clearInput && file.current) {
-      file.current.value = "";
+  function finishOperation(controller: AbortController) {
+    if (operation.current === controller) {
+      setPhase("idle");
     }
   }
 
@@ -98,7 +90,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
       controller.signal.throwIfAborted();
       const p = await importBackup(files, { signal: controller.signal });
       controller.signal.throwIfAborted();
-      setSaving(true);
+      setPhase("saving");
       await onRestore(p);
       controller.signal.throwIfAborted();
       setSuccess(
@@ -115,7 +107,11 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
           : "Could not restore this backup. No purchases were changed.",
       );
     } finally {
-      finishOperation(controller, true);
+      finishOperation(controller);
+
+      if (operation.current === controller && file.current) {
+        file.current.value = "";
+      }
     }
   }
 
@@ -156,7 +152,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
             <span>Current cabinet</span>
             <strong>{location.origin}</strong>
             <span>Date display zone</span>
-            <strong>{new Intl.DateTimeFormat().resolvedOptions().timeZone}</strong>
+            <strong>{deviceTimeZone}</strong>
             <span>Saved purchases</span>
             <strong>{purchases.length}</strong>
           </div>
@@ -177,7 +173,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
             {working ? "Working…" : "Download device backup"}
           </button>
           <BackupDownloads parts={backupParts} disabled={disabled} />
-          <CancelBackup working={working} saving={saving} onCancel={cancelOperation} />
+          <CancelBackup working={working} saving={phase === "saving"} onCancel={cancelOperation} />
           <button
             type="button"
             className="button secondary"

@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useEffect, useId, useRef } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { X } from "lucide-react";
 
 export function Modal({ title, onClose, children, wide = false }: ModalProps) {
@@ -86,6 +86,28 @@ export function Field({ label, children, hint }: FieldProps) {
         : children}
       {hint ? <small id={`${id}-hint`}>{hint}</small> : null}
     </div>
+  );
+}
+
+type FieldLabel = Pick<FieldProps, "label" | "hint">;
+
+export function InputField({ label, hint, ...input }: FieldLabel & ComponentProps<"input">) {
+  return (
+    <Field label={label} hint={hint}>
+      <input {...input} />
+    </Field>
+  );
+}
+
+export function TextareaField({
+  label,
+  hint,
+  ...textarea
+}: FieldLabel & ComponentProps<"textarea">) {
+  return (
+    <Field label={label} hint={hint}>
+      <textarea {...textarea} />
+    </Field>
   );
 }
 

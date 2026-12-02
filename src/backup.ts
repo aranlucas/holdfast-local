@@ -112,7 +112,7 @@ async function readRecord(entries: Map<string, Entry>, index: number, expected: 
     const path = metadataPath(index, chunk);
     expected.add(path);
     // oxlint-disable-next-line eslint/no-await-in-loop -- Bound each metadata extraction before starting the next.
-    const data = await readBackupFile(backupFile(entries, path), BACKUP_METADATA_BYTES);
+    const data = await readBackupFile(backupFile(entries, path), BACKUP_METADATA_BYTES); // react-doctor-disable-line async-await-in-loop
     chunks.push(data);
   }
 
@@ -142,7 +142,7 @@ async function readMetadata(entries: Map<string, Entry>, manifest: BackupManifes
 
   for (let index = 0; index < manifest.purchaseCount; index++) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- Reconstruct one record at a time instead of one cabinet-sized JSON string.
-    records.push(await readRecord(entries, index, expected));
+    records.push(await readRecord(entries, index, expected)); // react-doctor-disable-line async-await-in-loop
   }
 
   validateEntries(entries, records, expected);
@@ -199,7 +199,7 @@ async function restorePurchase(
   for (const attachment of purchase.attachments) {
     const entry = backupFile(entries, evidencePath(purchase.id, attachment.id));
     // oxlint-disable-next-line eslint/no-await-in-loop -- Keep evidence extraction sequential and fail before starting another document.
-    const blob = await readBackupFile(entry, MAX_FILE_BYTES, attachment.type);
+    const blob = await readBackupFile(entry, MAX_FILE_BYTES, attachment.type); // react-doctor-disable-line async-await-in-loop
     attachments.push({ ...attachment, blob });
   }
 
@@ -231,7 +231,7 @@ async function readPurchases(entries: Entry[], partCount: number, backupId?: str
 
   for (const purchase of records) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- Restore into memory in order; the caller saves only after every document validates.
-    result.push(await restorePurchase(files, purchase));
+    result.push(await restorePurchase(files, purchase)); // react-doctor-disable-line async-await-in-loop
   }
 
   return result;

@@ -22,22 +22,158 @@ import {
 import type { Purchase } from "./model";
 import { downloadBlob, exportPacket, packetHTML, safeName } from "./exports";
 import { MAX_ATTACHMENTS, MAX_FILE_BYTES } from "./evidence";
-import { Field, Modal, Notice } from "./ui";
+import { Field, InputField, TextareaField, Modal, Notice } from "./ui";
 import { calendarBlob } from "./calendar";
 import { policyEvents } from "./policy-events";
 
-export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
-  const [notes, setNotes] = useState(p.notes);
-  const [serial, setSerial] = useState(p.serialNumber);
-  const [error, setError] = useState("");
-  const [exporting, setExporting] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  const fileInput = useRef<HTMLInputElement>(null);
-
+function PurchaseTimeline({ p }: Pick<DetailProps, "p">) {
   const ret = returnDeadline(p);
   const war = warrantyDeadline(p);
   const status = returnStatus(p);
+
+  return (
+    <section className="timeline-panel">
+      <div className="section-title">
+        <CalendarDays size={19} />
+        <h4>Your recorded timeline</h4>
+      </div>
+      <div className="milestones">
+        <div className="milestone">
+          <span className="milestone-dot" />
+          <div>
+            <small>Purchased</small>
+            <strong>{formatDate(p.purchaseDate, true)}</strong>
+            <p>Confirmed by you · {p.sourceLabel}</p>
+          </div>
+        </div>
+        {p.arrivalDate ? (
+          <div className="milestone">
+            <span className="milestone-dot" />
+            <div>
+              <small>Delivered / received</small>
+              <strong>{formatDate(p.arrivalDate, true)}</strong>
+            </div>
+          </div>
+        ) : null}
+        <div className={`milestone ${status.tone}`}>
+          <span className="milestone-dot" />
+          <div>
+            <small>Recorded return end</small>
+            <strong>
+              {ret.state === "none" ? "No stated window" : formatDate(ret.date, true)}
+            </strong>
+            <span className={`status ${status.tone}`}>{status.label}</span>
+            <p>{ret.explanation}</p>
+          </div>
+        </div>
+        <div className="milestone">
+          <span className="milestone-dot" />
+          <div>
+            <small>Recorded warranty end</small>
+            <strong>
+              {war.state === "none" ? "No stated warranty" : formatDate(war.date, true)}
+            </strong>
+            <p>{war.explanation}</p>
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        className="text-button"
+        disabled={!policyEvents([p]).length}
+        onClick={() => downloadBlob(calendarBlob([p]), `Holdfast-${safeName(p.item)}-dates.ics`)}
+      >
+        <CalendarDays size={16} /> Export this item’s dates (.ics)
+      </button>
+      <p className="quiet footnote">
+        All-day recorded dates only. Includes item, merchant and policy source. No receipt, notes or
+        serial number. Calendar imports do not update automatically; calendar settings may add
+        alerts.
+      </p>
+    </section>
+  );
+}
+
+type PurchaseNotesProps = {
+  p: Purchase;
+  busy: boolean;
+  save: (p: Purchase) => Promise<boolean>;
+};
+
+function PurchaseNotes({ p, busy, save }: PurchaseNotesProps) {
+  const [notes, setNotes] = useState<string | undefined>();
+  const [serial, setSerial] = useState<string | undefined>();
+  const [saved, setSaved] = useState(false);
+
+  async function saveNotes() {
+    if (await save({ ...p, notes: notes ?? p.notes, serialNumber: serial ?? p.serialNumber })) {
+      setSaved(true);
+    }
+  }
+
+  return (
+    <section className="notes-section">
+      <div className="form-grid">
+        <TextareaField
+          label="Condition / preparation notes"
+          value={notes ?? p.notes}
+          disabled={busy}
+          rows={3}
+          maxLength={10000}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            setSaved(false);
+          }}
+        />
+        <div>
+          <InputField
+            label="Serial number"
+            value={serial ?? p.serialNumber}
+            disabled={busy}
+            maxLength={200}
+            onChange={(e) => {
+              setSerial(e.target.value);
+              setSaved(false);
+            }}
+            placeholder="Optional"
+          />
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() => void saveNotes()}
+          >
+            {saved ? <Check size={15} /> : <Pencil size={15} />}{" "}
+            {saved ? "Notes saved" : "Save notes"}
+          </button>
+        </div>
+      </div>
+      <Field label="Outcome">
+        <select
+          value={p.outcome}
+          disabled={busy}
+          onChange={(e) =>
+            void save({
+              ...p,
+              outcome: z.enum(["active", "returned", "kept"]).parse(e.target.value),
+            })
+          }
+        >
+          <option value="active">Still deciding / active</option>
+          <option value="returned">I returned this item</option>
+          <option value="kept">I am keeping this item</option>
+        </select>
+      </Field>
+    </section>
+  );
+}
+
+export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
+  const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+
+  const fileInput = useRef<HTMLInputElement>(null);
+
   const done = CHECKLIST.filter((c) => p.checklist[c.id]).length;
 
   const save = useCallback(
@@ -132,67 +268,7 @@ export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
       {error ? <Notice kind="error">{error}</Notice> : null}
       <div className="detail-grid">
         <div>
-          <section className="timeline-panel">
-            <div className="section-title">
-              <CalendarDays size={19} />
-              <h4>Your recorded timeline</h4>
-            </div>
-            <div className="milestones">
-              <div className="milestone">
-                <span className="milestone-dot" />
-                <div>
-                  <small>Purchased</small>
-                  <strong>{formatDate(p.purchaseDate, true)}</strong>
-                  <p>Confirmed by you · {p.sourceLabel}</p>
-                </div>
-              </div>
-              {p.arrivalDate ? (
-                <div className="milestone">
-                  <span className="milestone-dot" />
-                  <div>
-                    <small>Delivered / received</small>
-                    <strong>{formatDate(p.arrivalDate, true)}</strong>
-                  </div>
-                </div>
-              ) : null}
-              <div className={`milestone ${status.tone}`}>
-                <span className="milestone-dot" />
-                <div>
-                  <small>Recorded return end</small>
-                  <strong>
-                    {ret.state === "none" ? "No stated window" : formatDate(ret.date, true)}
-                  </strong>
-                  <span className={`status ${status.tone}`}>{status.label}</span>
-                  <p>{ret.explanation}</p>
-                </div>
-              </div>
-              <div className="milestone">
-                <span className="milestone-dot" />
-                <div>
-                  <small>Recorded warranty end</small>
-                  <strong>
-                    {war.state === "none" ? "No stated warranty" : formatDate(war.date, true)}
-                  </strong>
-                  <p>{war.explanation}</p>
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="text-button"
-              disabled={!policyEvents([p]).length}
-              onClick={() =>
-                downloadBlob(calendarBlob([p]), `Holdfast-${safeName(p.item)}-dates.ics`)
-              }
-            >
-              <CalendarDays size={16} /> Export this item’s dates (.ics)
-            </button>
-            <p className="quiet footnote">
-              All-day recorded dates only. Includes item, merchant and policy source. No receipt,
-              notes or serial number. Calendar imports do not update automatically; calendar
-              settings may add alerts.
-            </p>
-          </section>
+          <PurchaseTimeline p={p} />
           <section className="source-panel">
             <div className="section-title">
               <FileText size={19} />
@@ -333,69 +409,7 @@ export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
           </section>
         </div>
       </div>
-      <section className="notes-section">
-        <div className="form-grid">
-          <Field label="Condition / preparation notes">
-            <textarea
-              value={notes}
-              disabled={busy}
-              rows={3}
-              maxLength={10000}
-              onChange={(e) => {
-                setNotes(e.target.value);
-                setSaved(false);
-              }}
-            />
-          </Field>
-          <div>
-            <Field label="Serial number">
-              <input
-                value={serial}
-                disabled={busy}
-                maxLength={200}
-                onChange={(e) => {
-                  setSerial(e.target.value);
-                  setSaved(false);
-                }}
-                placeholder="Optional"
-              />
-            </Field>
-            <button
-              type="button"
-              className="button secondary"
-              disabled={busy}
-              onClick={() =>
-                void save({ ...p, notes, serialNumber: serial }).then((ok) => {
-                  if (ok) {
-                    setSaved(true);
-                  }
-
-                  return ok;
-                })
-              }
-            >
-              {saved ? <Check size={15} /> : <Pencil size={15} />}{" "}
-              {saved ? "Notes saved" : "Save notes"}
-            </button>
-          </div>
-        </div>
-        <Field label="Outcome">
-          <select
-            value={p.outcome}
-            disabled={busy}
-            onChange={(e) =>
-              void save({
-                ...p,
-                outcome: z.enum(["active", "returned", "kept"]).parse(e.target.value),
-              })
-            }
-          >
-            <option value="active">Still deciding / active</option>
-            <option value="returned">I returned this item</option>
-            <option value="kept">I am keeping this item</option>
-          </select>
-        </Field>
-      </section>
+      <PurchaseNotes p={p} busy={busy} save={save} />
     </Modal>
   );
 }

@@ -51,7 +51,7 @@ export async function writeBackupArchive(
 
       if (bytes + entry.blob.size > BACKUP_PAYLOAD_BYTES || count === BACKUP_PART_ENTRIES) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- Finish this volume before starting the next entry.
-        await split.closeDisk();
+        await split.closeDisk(); // react-doctor-disable-line async-await-in-loop
         bytes = 0;
         count = 0;
       }
