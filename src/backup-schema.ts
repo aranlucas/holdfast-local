@@ -6,17 +6,15 @@ const backupText = z.string();
 
 const backupId = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/);
 
-const evidence = z
-  .object({
-    confidence: z.enum(["high", "medium", "unknown", "confirmed"]),
-    excerpt: backupText,
-    note: backupText,
-    line: z.number().int().min(1).optional(),
-  })
-  .passthrough();
+const evidence = z.looseObject({
+  confidence: z.enum(["high", "medium", "unknown", "confirmed"]),
+  excerpt: backupText,
+  note: backupText,
+  line: z.number().int().min(1).optional(),
+});
 
 export const backupRecord = z
-  .object({
+  .looseObject({
     id: backupId,
     merchant: backupText,
     item: backupText,
@@ -34,49 +32,43 @@ export const backupRecord = z
     confirmedAt: backupText,
     outcome: z.enum(["active", "returned", "kept"]),
     synthetic: z.boolean(),
-    policy: z
-      .object({
-        returnMode: z.enum(["unknown", "days", "date", "none"]),
-        warrantyMode: z.enum(["unknown", "months", "date", "none"]),
-        startOn: z.enum(["purchase", "arrival"]),
-        warrantyStartOn: z.enum(["purchase", "arrival"]),
-        countStart: z.boolean(),
-        returnDays: z.number(),
-        warrantyMonths: z.number(),
-        returnDate: backupText,
-        warrantyDate: backupText,
-        sourceLabel: backupText,
-        text: backupText,
-        appliesTo: backupText,
-        notes: backupText,
-      })
-      .passthrough(),
-    evidence: z
-      .object({
-        merchant: evidence,
-        item: evidence,
-        amount: evidence,
-        purchaseDate: evidence,
-      })
-      .passthrough(),
+    policy: z.looseObject({
+      returnMode: z.enum(["unknown", "days", "date", "none"]),
+      warrantyMode: z.enum(["unknown", "months", "date", "none"]),
+      startOn: z.enum(["purchase", "arrival"]),
+      warrantyStartOn: z.enum(["purchase", "arrival"]),
+      countStart: z.boolean(),
+      returnDays: z.number(),
+      warrantyMonths: z.number(),
+      returnDate: backupText,
+      warrantyDate: backupText,
+      sourceLabel: backupText,
+      text: backupText,
+      appliesTo: backupText,
+      notes: backupText,
+    }),
+    evidence: z.looseObject({
+      merchant: evidence,
+      item: evidence,
+      amount: evidence,
+      purchaseDate: evidence,
+    }),
     checklist: z.record(
       z.string().refine((key) => CHECKLIST.some((item) => item.id === key)),
       z.boolean(),
     ),
     attachments: z
       .array(
-        z
-          .object({
-            id: backupId,
-            name: z.string(),
-            type: z.string(),
-            size: z.number().int().min(0).max(MAX_FILE_BYTES),
-          })
-          .passthrough(),
+        z.looseObject({
+          id: backupId,
+          name: z.string(),
+          type: z.string(),
+          size: z.number().int().min(0).max(MAX_FILE_BYTES),
+        }),
       )
       .max(MAX_ATTACHMENTS),
   })
-  .passthrough()
+
   .superRefine((record, context) => {
     if (new Set(record.attachments.map((item) => item.id)).size !== record.attachments.length) {
       context.addIssue({

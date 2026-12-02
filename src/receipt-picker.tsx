@@ -9,7 +9,7 @@ export function ReceiptPicker({ receipt, onClose, onReady }: ReceiptPickerProps)
   const matches = receiptItems(receipt.receiptText);
   const candidates = matches.slice(0, 100);
 
-  const [selected, setSelected] = useState<number[]>(candidates.slice(0, 20).map((_, i) => i));
+  const [selected, setSelected] = useState(() => new Set(candidates.slice(0, 20).map((_, i) => i)));
 
   return (
     <Modal title="One receipt. Separate plans." onClose={onClose}>
@@ -34,11 +34,22 @@ export function ReceiptPicker({ receipt, onClose, onReady }: ReceiptPickerProps)
             <input
               type="checkbox"
               id={`receipt-line-${c.line}`}
-              checked={selected.includes(i)}
-              disabled={selected.length >= 20 && !selected.includes(i)}
-              onChange={(e) =>
-                setSelected((old) => (e.target.checked ? [...old, i] : old.filter((v) => v !== i)))
-              }
+              checked={selected.has(i)}
+              disabled={selected.size >= 20 && !selected.has(i)}
+              onChange={(e) => {
+                const checked = e.currentTarget.checked;
+                setSelected((old) => {
+                  const next = new Set(old);
+
+                  if (checked) {
+                    next.add(i);
+                  } else {
+                    next.delete(i);
+                  }
+
+                  return next;
+                });
+              }}
             />
             <span>
               <strong>{c.item}</strong>
@@ -69,14 +80,12 @@ export function ReceiptPicker({ receipt, onClose, onReady }: ReceiptPickerProps)
         <button
           type="button"
           className="button primary"
-          disabled={!selected.length}
+          disabled={!selected.size}
           onClick={() =>
-            onReady(
-              candidates.filter((_, i) => selected.includes(i)).map((c) => itemDraft(receipt, c)),
-            )
+            onReady(candidates.filter((_, i) => selected.has(i)).map((c) => itemDraft(receipt, c)))
           }
         >
-          Verify {selected.length} {selected.length === 1 ? "item" : "items"}
+          Verify {selected.size} {selected.size === 1 ? "item" : "items"}
           <ArrowRight size={17} />
         </button>
       </div>

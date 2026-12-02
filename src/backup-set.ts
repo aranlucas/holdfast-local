@@ -52,7 +52,7 @@ export async function createBackupSet(
 
   for (const part of parts) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- Hold at most one volume's hash input in memory.
-    const sha256 = await hashVolume(part.blob, options);
+    const sha256 = await hashVolume(part.blob, options); // react-doctor-disable-line async-await-in-loop
     volumes.push({ name: part.name, bytes: part.blob.size, sha256 });
   }
 
@@ -100,7 +100,7 @@ async function verifyVolumes(files: File[], index: VolumeIndex, options: BackupO
     }
 
     // oxlint-disable-next-line eslint/no-await-in-loop -- Validate one bounded volume at a time before archive extraction.
-    const hash = await hashVolume(file, options);
+    const hash = await hashVolume(file, options); // react-doctor-disable-line async-await-in-loop
 
     if (hash !== volume.sha256) {
       throw new Error("Backup volume checksum does not match.");

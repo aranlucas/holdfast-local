@@ -190,7 +190,12 @@ test("human confirmation, ambiguous date, custom delivery policy, edit and unkno
   await page.getByLabel("Delivery / received date", { exact: true }).fill("2026-03-04");
   await fact(page, "I checked the purchase date and any delivery date.");
   await page.getByLabel("Return rule", { exact: true }).selectOption("days");
-  await page.getByLabel("Return window (days)").fill("14");
+  const returnDays = page.getByLabel("Return window (days)");
+  await returnDays.fill("");
+  await expect(returnDays).toHaveValue("");
+  await page.getByRole("button", { name: "Save to my shelf" }).click();
+  await expect(page.getByRole("alert")).toContainText("Return days must be a whole number");
+  await returnDays.fill("14");
   await page.getByLabel("Return window starts on").selectOption("arrival");
   await page.getByLabel("Count the start date as day 1", { exact: false }).check();
   await page.getByLabel("Policy source label").fill("User-entered bag policy, checked 2 March");
