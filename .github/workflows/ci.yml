@@ -42,14 +42,11 @@ jobs:
           - name: Build
             run: pnpm run build
 
-      - name: Install Playwright Chromium
+      - name: Install Chromium for both browser suites
         run: pnpm exec playwright install --with-deps chromium --only-shell
 
       - name: Run browser tests
         run: pnpm run test:e2e
-
-      - name: Install e2e engine Chromium
-        run: pnpm exec e2e-web install chromium --with-deps
 
       - name: Run deterministic cabinet journey
         run: pnpm run test:journeys

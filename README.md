@@ -45,8 +45,9 @@ Local storage is **not an encrypted vault**. Anyone using this browser profile c
 ```sh
 pnpm test
 pnpm run build
-pnpm exec playwright install chromium
+pnpm exec playwright install --with-deps chromium --only-shell
 pnpm run test:e2e
+pnpm run test:journeys
 pnpm run lint
 pnpm run check:format
 ```
