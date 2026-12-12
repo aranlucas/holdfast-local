@@ -164,10 +164,12 @@ describe("complete multipart sets", () => {
     }
   }, 30000);
 
-  it("rejects a set with its index but a missing volume", async () => {
-    await expect(importBackup(files.slice(1))).rejects.toThrow(
-      "Select the backup index and every volume from the same backup.",
+  it.each([0, 1, 2])("names missing volume %i regardless of picker order", async (missing) => {
+    const selected = [files[3], files[2], files[0], files[1]].filter(
+      (file) => file !== files[missing],
     );
+
+    await expect(importBackup(selected)).rejects.toThrow(files[missing].name);
   });
 
   it("rejects duplicate files", async () => {
@@ -182,10 +184,19 @@ describe("complete multipart sets", () => {
     );
   });
 
+  it("identifies a truncated volume in a reordered set", async () => {
+    const short = new File([files[1].slice(0, -1)], files[1].name);
+    await expect(importBackup([files[2], short, files[3], files[0]])).rejects.toThrow(
+      `The size of ${short.name} does not match`,
+    );
+  });
+
   it("rejects changed bytes even when filename and size match", async () => {
     const bytes = new Uint8Array(await files[0].arrayBuffer());
     bytes[bytes.length - 1] ^= 1;
     const damaged = new File([bytes], files[0].name);
-    await expect(importBackup([damaged, ...files.slice(1)])).rejects.toThrow("checksum");
+    await expect(importBackup([damaged, ...files.slice(1)])).rejects.toThrow(
+      `The checksum of ${damaged.name} does not match`,
+    );
   });
 });

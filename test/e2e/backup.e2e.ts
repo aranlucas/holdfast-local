@@ -136,6 +136,26 @@ test("downloads the complete multipart set and restores all original bytes", asy
   await expect(page.getByRole("button", { name: /^Open Multipart purchase / })).toBeVisible();
 });
 
+test("a missing volume identifies the file and leaves the saved purchase intact", async ({
+  page,
+}) => {
+  const [saved] = await exportBackup([{ ...original, item: "Saved purchase", attachments: [] }]);
+  await openDevice(page);
+  const input = page.getByLabel("Backup file", { exact: true });
+  await input.setInputFiles({
+    name: saved.name,
+    mimeType: saved.blob.type,
+    buffer: Buffer.from(await saved.blob.arrayBuffer()),
+  });
+  await expect(page.getByText("Restored 1 purchases.", { exact: false })).toBeVisible();
+
+  await input.setInputFiles(uploads.slice(1));
+  await expect(page.getByRole("alert")).toContainText(uploads[0].name);
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Open Saved purchase / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Open Multipart purchase / })).toHaveCount(0);
+});
+
 test("a canceled restore cannot clear a newer restore's selected files or working state", async ({
   page,
 }) => {

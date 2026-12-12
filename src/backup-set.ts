@@ -72,7 +72,7 @@ async function readIndex(file: File, selected: number): Promise<VolumeIndex> {
 
   const index = volumeIndex.parse(JSON.parse(await file.text()));
 
-  if (index.volumes.length !== selected - 1) {
+  if (index.volumes.length < selected - 1) {
     throw new Error("Select the backup index and every volume from the same backup.");
   }
 
@@ -86,27 +86,37 @@ async function verifyVolumes(files: File[], index: VolumeIndex, options: BackupO
     throw new Error("Duplicate backup filenames.");
   }
 
-  const ordered: File[] = [];
-
-  for (const [position, volume] of index.volumes.entries()) {
+  const ordered = index.volumes.map((volume, position) => {
     if (volume.name !== volumeName(index.backupId, position, index.volumes.length)) {
       throw new Error("Backup volume names do not match their index.");
     }
 
     const file = byName.get(volume.name);
 
-    if (!file || file.size !== volume.bytes) {
-      throw new Error("Backup volumes are missing, changed, or from another backup.");
+    if (!file) {
+      throw new Error(
+        `Backup volume ${volume.name} is missing. Select the index and all volumes together. No purchases were changed.`,
+      );
     }
 
+    if (file.size !== volume.bytes) {
+      throw new Error(
+        `The size of ${volume.name} does not match the backup index. Check that you selected the complete file.`,
+      );
+    }
+
+    return file;
+  });
+
+  for (const [position, file] of ordered.entries()) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- Validate one bounded volume at a time before archive extraction.
     const hash = await hashVolume(file, options); // react-doctor-disable-line async-await-in-loop
 
-    if (hash !== volume.sha256) {
-      throw new Error("Backup volume checksum does not match.");
+    if (hash !== index.volumes[position].sha256) {
+      throw new Error(
+        `The checksum of ${file.name} does not match the backup index. Select the original file.`,
+      );
     }
-
-    ordered.push(file);
   }
 
   return ordered;
