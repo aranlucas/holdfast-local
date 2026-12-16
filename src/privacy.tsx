@@ -3,11 +3,20 @@ import { ArrowDownToLine, FolderLock, RotateCcw, ShieldCheck, Upload } from "luc
 import type { Purchase } from "./model";
 import { downloadBlob } from "./exports";
 import type { BackupPart } from "./backup-archive";
+import { persistenceStatus } from "./storage";
 import { Notice } from "./ui";
 
 const deviceTimeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
+  const [persistence, setPersistence] = useState("Checking…");
+
+  useEffect(() => {
+    persistenceStatus()
+      .then(setPersistence)
+      .catch(() => setPersistence("Unknown"));
+  }, [purchases]);
+
   const [error, setError] = useState("");
   const [phase, setPhase] = useState<"idle" | "working" | "saving">("idle");
   const working = phase !== "idle";
@@ -153,6 +162,8 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
             <strong>{location.origin}</strong>
             <span>Date display zone</span>
             <strong>{deviceTimeZone}</strong>
+            <span>Persistent storage</span>
+            <strong>{persistence}</strong>
             <span>Saved purchases</span>
             <strong>{purchases.length}</strong>
           </div>

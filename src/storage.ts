@@ -10,6 +10,28 @@ type PurchaseStores = ["purchases"];
 
 const DATABASE = "holdfast-v1";
 
+let persistenceRequest: Promise<boolean> | undefined;
+
+async function requestPersistence() {
+  try {
+    return await navigator.storage?.persist?.();
+  } catch {
+    // The browser may deny persistence independently of IndexedDB access.
+    return false;
+  }
+}
+
+export async function persistenceStatus() {
+  await persistenceRequest;
+  const persisted = await navigator.storage?.persisted?.();
+
+  if (persisted === undefined) {
+    return "Unknown";
+  }
+
+  return persisted ? "Granted" : "Not granted";
+}
+
 const db = () =>
   openDB<HoldfastDB>(DATABASE, 1, {
     upgrade(database) {
@@ -37,6 +59,7 @@ export async function savePurchase(p: Purchase): Promise<void> {
 
   try {
     await database.put("purchases", p);
+    persistenceRequest ??= requestPersistence();
   } finally {
     database.close();
   }
@@ -91,6 +114,10 @@ export async function saveMany(purchases: Purchase[], replace = false): Promise<
       if (result.status === "rejected") {
         throw result.reason;
       }
+    }
+
+    if (purchases.length > 0) {
+      persistenceRequest ??= requestPersistence();
     }
   } finally {
     database.close();
