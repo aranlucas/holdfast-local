@@ -25,8 +25,7 @@ export type BackupOptions = { signal?: AbortSignal };
 
 type BackupEntry = { name: string; blob: Blob };
 
-// oxlint-disable-next-line typescript/require-await -- The native SplitDataWriter requires an async generator of disk writers.
-async function* diskWriters(disks: BlobWriter[]): AsyncGenerator<BlobWriter, boolean> {
+function* diskWriters(disks: BlobWriter[]): Generator<BlobWriter, void> {
   while (true) {
     const disk = new BlobWriter("application/zip");
     disks.push(disk);
