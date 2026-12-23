@@ -1,3 +1,14 @@
+## Verification
+
+Run `pnpm run check:ci` for the CI checks (about 35 seconds on macOS after setup). It runs `pnpm run check` (lint, formatting, type checks and Vitest), builds fresh production assets, then runs `test:e2e` and `test:journeys`. Both suites serve the existing build when run separately.
+
+Use Node 26, the pinned pnpm on PATH and a free port 4319. After `pnpm install --frozen-lockfile`, install both headless Chromium builds (add `--with-deps` on Linux if system libraries are missing).
+
+- Playwright 1.66.1 (browser tests) — `pnpm exec playwright install chromium --only-shell`
+- playwright-core 1.65.1 (journeys, also provisioned on first use) — `pnpm dlx playwright-core@1.65.1 install chromium --only-shell`
+
+The command skips other browsers, physical devices, real calendar imports and deployment.
+
 ## Scripts: native first
 
 Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:

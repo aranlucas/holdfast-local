@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "format": "oxfmt --write",
     "check": "pnpm run lint && pnpm run format:check && tsc -b && pnpm test",
+    "check:ci": "pnpm run check && pnpm run build && pnpm run test:e2e && pnpm run test:journeys",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix",
     "format:check": "oxfmt --check",
