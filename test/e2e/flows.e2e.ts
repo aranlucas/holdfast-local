@@ -315,6 +315,8 @@ test("fully offline reload, extraction, PDF lazy loading, save and export", asyn
   page,
   context,
 }) => {
+  // Static hosts consume _headers as configuration and may never serve it.
+  await context.route("**/_headers*", (route) => route.fulfill({ status: 404 }));
   await open(page);
   await expect(page.getByText("Ready to work offline", { exact: true })).toBeVisible();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
