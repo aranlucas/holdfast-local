@@ -85,7 +85,7 @@ export function Importer({ onClose, onReady }: ImporterProps) {
           type="file"
           accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.webp"
           aria-label="Receipt file"
-          onChange={(e) => void fileReady(e.target.files?.[0])}
+          onChange={(e) => void fileReady(e.target.files?.[0]).catch(reportError)}
           hidden
         />
       </div>

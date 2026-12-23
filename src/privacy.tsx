@@ -178,7 +178,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
             type="button"
             className="button primary"
             disabled={disabled}
-            onClick={() => void backup()}
+            onClick={() => void backup().catch(reportError)}
           >
             <ArrowDownToLine size={17} />
             {working ? "Working…" : "Download device backup"}
@@ -201,7 +201,7 @@ export function Privacy({ purchases, onRestore, onClear, busy }: PrivacyProps) {
             disabled={disabled}
             multiple
             aria-label="Backup file"
-            onChange={(e) => void restore(Array.from(e.target.files ?? []))}
+            onChange={(e) => void restore(Array.from(e.target.files ?? [])).catch(reportError)}
           />
           <p className="footnote">
             Restore validates the full backup before saving. Purchases with matching IDs are
