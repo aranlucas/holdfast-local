@@ -1,6 +1,6 @@
 # Holdfast feature roadmap
 
-Updated 2026-10-26. Proposed product work, in priority order; this document does
+Updated 2026-12-23. Proposed product work, in priority order; this document does
 not mean a feature is implemented. Digits and MCP products take portfolio
 priority. Adoption and willingness to pay have not been measured.
 
@@ -14,13 +14,13 @@ outcome.
 
 ### 1. A return-ready action queue
 
-Turn recorded dates into a short list of purchases needing a decision, missing
-evidence or a next action. Let the user defer, prepare a return or keep an item.
+Shipped the read-only shelf queue. It lists active return and warranty dates
+from today onward with their policy sources, followed by unknown dates.
+Edits update the queue immediately. Past dates remain in Timeline.
 
-Acceptance: every displayed deadline explains its recorded source; unknown dates
-remain unknown; changing a purchase immediately updates the queue; preparing an
-item opens its existing proof checklist and export. No merchant eligibility or
-refund entitlement is inferred.
+Still planned are missing-evidence prompts and actions to defer, open the
+existing proof checklist and export, or keep an item. No merchant eligibility
+or refund entitlement is inferred.
 
 ### 2. Follow a return through the refund
 

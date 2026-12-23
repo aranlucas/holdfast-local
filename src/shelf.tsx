@@ -22,6 +22,7 @@ import {
   returnStatus,
   warrantyDeadline,
 } from "./model";
+import { deadlineQueue } from "./policy-events";
 import type { Purchase } from "./model";
 
 function ItemIcon({ item }: ItemIconProps) {
@@ -147,6 +148,31 @@ function PurchaseRow({ p, today, onSelect }: PurchaseRowProps) {
       </span>
       <ChevronRight className="row-chevron" size={18} />
     </button>
+  );
+}
+
+function DeadlineQueue({ purchases, today }: Pick<ShelfProps, "purchases" | "today">) {
+  const entries = deadlineQueue(purchases, today);
+
+  if (!entries.length) {
+    return null;
+  }
+
+  return (
+    <details className="deadline-queue">
+      <summary>Return-ready queue · Upcoming and unknown dates</summary>
+      <ol aria-label="Return-ready queue">
+        {entries.map(({ p, kind, date }) => (
+          <li key={p.id + kind}>
+            <strong>{p.item}</strong> · {kind === "return" ? "Return" : "Warranty"} ·{" "}
+            {date ? formatDate(date) : "Unknown date"}
+            <small>
+              {p.merchant} · {p.policy.sourceLabel || "No policy source recorded"}
+            </small>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -311,6 +337,7 @@ export function Shelf({
         setFilter={setFilter}
         onSelect={onSelect}
       />
+      <DeadlineQueue purchases={purchases} today={today} />
       <section className="shelf-section">
         <div className="shelf-title">
           <h2>

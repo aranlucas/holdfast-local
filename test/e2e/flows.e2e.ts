@@ -728,3 +728,21 @@ test("a failed second-item save retains its place and retries without duplicate 
   await expect(page.getByRole("button", { name: "Open First clock" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Open Second clock" })).toHaveCount(1);
 });
+
+test("adding the sample shelf queues upcoming dates with sources before unknowns", async ({
+  page,
+}) => {
+  await open(page);
+  await demo(page);
+  await page.getByText("Return-ready queue", { exact: false }).click();
+  const rows = page.getByRole("list", { name: "Return-ready queue" }).getByRole("listitem");
+  await expect(rows).toHaveText([
+    /Studio wireless headphones · Return · .*Fictional Northline Audio sample policy/,
+    /Arc desk lamp · Return · .*Fictional Form & Field lamp policy/,
+    /Pour-over kettle · Warranty · .*Fictional Good Morning kettle policy/,
+    /Studio wireless headphones · Warranty · .*Fictional Northline Audio sample policy/,
+    /Arc desk lamp · Warranty · .*Fictional Form & Field lamp policy/,
+    /Everyday trail shoes · Return · Unknown date/,
+    /Everyday trail shoes · Warranty · Unknown date/,
+  ]);
+});
