@@ -42,21 +42,20 @@ Local storage is **not an encrypted vault**. Anyone using this browser profile c
 
 ## Verification
 
-```sh
-pnpm run check
-pnpm run build
-pnpm exec playwright install --with-deps chromium --only-shell
-pnpm run test:e2e
-pnpm run test:journeys
-```
+Run `pnpm run check:ci` for the CI checks (about 35 seconds on macOS after setup). It runs `pnpm run check` (lint, formatting, type checks and Vitest), builds fresh production assets, then runs `test:e2e` and `test:journeys`. Both suites serve the existing build when run separately.
 
-`pnpm run check` is the fast, non-mutating local gate: `pnpm run lint`, `pnpm run format:check`, `tsc -b` and `pnpm test` (tooling typecheck plus Vitest), stopping at the first failure. Build and browser suites stay separate; CI runs lint/format, tests and build as separate parallel steps for per-step diagnostics.
+Use Node 26, the pinned pnpm on PATH and a free port 4319. After `pnpm install --frozen-lockfile`, install both headless Chromium builds (add `--with-deps` on Linux if system libraries are missing).
+
+- Playwright 1.66.1 (browser tests) — `pnpm exec playwright install chromium --only-shell`
+- playwright-core 1.65.1 (journeys, also provisioned on first use) — `pnpm dlx playwright-core@1.65.1 install chromium --only-shell`
+
+The command skips other browsers, physical devices, real calendar imports and deployment.
 
 Unit tests use a separate Vitest configuration so receipt/date/export logic can run without initializing the production service-worker plugin. The production build and browser tests still use `vite.config.ts` and require its PWA dependencies.
 
-Hosted CI runs lint, formatting, unit tests, the production build, and the browser suite on non-draft pull requests and main-branch pushes. It does not deploy.
+Hosted CI runs lint, formatting, unit tests, the production build, and both browser suites on non-draft pull requests and main-branch pushes. It does not deploy.
 
-Browser tests use one worker and start and stop their own local production server on port 4319. An occupied port fails explicitly so an unrelated checkout cannot supply the tested build. To reuse an already installed Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable. Screenshots and sample exports default to `/tmp/holdfast-qa`; override with `HOLDFAST_EVIDENCE_DIR`. Tests use only synthetic data.
+Browser tests use one worker and start and stop their own local production server on port 4319. An occupied port fails explicitly so an unrelated checkout cannot supply the tested build. For Playwright tests only, to reuse an already installed Chromium, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable. Screenshots and sample exports default to `/tmp/holdfast-qa`; override with `HOLDFAST_EVIDENCE_DIR`. Tests use only synthetic data.
 
 Coverage is limited to Chromium and monitored application flows; the request checks do not cover every network channel. Safari/Firefox, real iOS/Android and real calendar-client imports remain unverified. Automated accessibility checks do not replace a screen-reader usability review. Real merchant eligibility, personal receipts, external claim submission and deployed-host behavior are not tested.
 

@@ -554,6 +554,30 @@ main {
 .spotlight.question > svg:last-child {
   margin-left: auto;
 }
+.deadline-queue {
+  margin-bottom: 28px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.deadline-queue summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.deadline-queue ol {
+  padding-left: 20px;
+  margin-bottom: 0;
+}
+.deadline-queue li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.deadline-queue small {
+  display: block;
+  color: var(--muted);
+}
 .shelf-title {
   display: flex;
   align-items: center;
