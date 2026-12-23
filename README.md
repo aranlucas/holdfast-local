@@ -63,7 +63,7 @@ Coverage is limited to Chromium and monitored application flows; the request che
 ## Deployment compatibility
 
 - **Railway**: `Dockerfile` and `railway.json`; static Node server honors `PORT`, binds `HOST=0.0.0.0` in Docker, and offers `/health`. The image needs no runtime npm dependencies. Configure access controls before a user-approved release.
-- **Cloudflare**: build and use `dist/` as static assets; `wrangler.jsonc` is a compatible Workers static-assets configuration. `_headers` provides the same security headers for Cloudflare Pages. Provisioning/deployment remains a separate user-approved action.
+- **Cloudflare**: `cloudflare.config.ts` is the only Cloudflare configuration (Worker `holdfast`, static assets with single-page-app fallback). `pnpm run build:cloudflare` runs `cf build --mode cloudflare`, which enables the Cloudflare Vite plugin and writes to `.cloudflare/output`; plain `pnpm run build` still writes `dist/` for every other host. `cf deploy --dry-run --mode cloudflare` validates packaging. Both builds emit `_headers` with the same security headers. Provisioning/deployment remains a separate user-approved action.
 
 See [architecture contracts](docs/ARCHITECTURE.md), [backup recovery and format](docs/BACKUPS.md), [design decisions](docs/DECISIONS.md), and the proposed [feature roadmap](ROADMAP.md).
 
