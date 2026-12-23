@@ -19,13 +19,14 @@ export default defineConfig({
         });
       },
     },
-    // src/app.tsx registers /sw.js itself; public/manifest.webmanifest stays hand-written.
+    // src/sidebar.tsx registers /sw.js itself; public/manifest.webmanifest stays hand-written.
     VitePWA({
       injectRegister: false,
       manifest: false,
       workbox: {
         cacheId: "holdfast",
         globPatterns: ["**/*"],
+        globIgnores: ["**/node_modules/**/*", "_headers"],
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
         clientsClaim: true,
