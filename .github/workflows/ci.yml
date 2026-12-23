@@ -30,6 +30,7 @@ jobs:
         with:
           node-version-file: .node-version
           cache: true
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           require-lockfile: true
 
       - parallel:
