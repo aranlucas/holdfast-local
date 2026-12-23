@@ -14,7 +14,7 @@
     "test": "pnpm run typecheck:tooling && vitest run",
     "test:e2e": "playwright test",
     "format": "oxfmt --write",
-    "check:format": "oxfmt --check",
+    "check": "pnpm run lint && pnpm run format:check && tsc -b && pnpm test",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix",
     "format:check": "oxfmt --check",

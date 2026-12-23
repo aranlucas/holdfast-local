@@ -43,14 +43,14 @@ Local storage is **not an encrypted vault**. Anyone using this browser profile c
 ## Verification
 
 ```sh
-pnpm test
+pnpm run check
 pnpm run build
 pnpm exec playwright install --with-deps chromium --only-shell
 pnpm run test:e2e
 pnpm run test:journeys
-pnpm run lint
-pnpm run check:format
 ```
+
+`pnpm run check` is the fast, non-mutating local gate: `pnpm run lint`, `pnpm run format:check`, `tsc -b` and `pnpm test` (tooling typecheck plus Vitest), stopping at the first failure. Build and browser suites stay separate; CI runs lint/format, tests and build as separate parallel steps for per-step diagnostics.
 
 Unit tests use a separate Vitest configuration so receipt/date/export logic can run without initializing the production service-worker plugin. The production build and browser tests still use `vite.config.ts` and require its PWA dependencies.
 
