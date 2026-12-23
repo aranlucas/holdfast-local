@@ -376,8 +376,8 @@ export default function App() {
               setSearch={setSearch}
               onSelect={setSelected}
               onImport={() => drafts.setImporting(true)}
-              onDemo={() => void demo()}
-              onDropFile={(file) => void drop(file)}
+              onDemo={() => void demo().catch(reportError)}
+              onDropFile={(file) => void drop(file).catch(reportError)}
             />
           ) : null}
           {page === "timeline" && loaded ? (

@@ -141,7 +141,7 @@ function PurchaseNotes({ p, busy, save }: PurchaseNotesProps) {
             type="button"
             className="button secondary"
             disabled={busy}
-            onClick={() => void saveNotes()}
+            onClick={() => void saveNotes().catch(reportError)}
           >
             {saved ? <Check size={15} /> : <Pencil size={15} />}{" "}
             {saved ? "Notes saved" : "Save notes"}
@@ -156,7 +156,7 @@ function PurchaseNotes({ p, busy, save }: PurchaseNotesProps) {
             void save({
               ...p,
               outcome: z.enum(["active", "returned", "kept"]).parse(e.target.value),
-            })
+            }).catch(reportError)
           }
         >
           <option value="active">Still deciding / active</option>
@@ -325,7 +325,7 @@ export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
                       void save({
                         ...p,
                         checklist: { ...p.checklist, [c.id]: e.target.checked },
-                      })
+                      }).catch(reportError)
                     }
                   />
                   <span>
@@ -338,7 +338,7 @@ export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
             <button
               type="button"
               className="button primary full"
-              onClick={() => void packet()}
+              onClick={() => void packet().catch(reportError)}
               disabled={busy || exporting}
             >
               <ArrowDownToLine size={17} />
@@ -404,7 +404,7 @@ export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
               hidden
               accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp"
               aria-label="Evidence file"
-              onChange={(e) => void attach(e.target.files?.[0])}
+              onChange={(e) => void attach(e.target.files?.[0]).catch(reportError)}
             />
           </section>
         </div>
