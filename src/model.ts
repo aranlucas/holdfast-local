@@ -235,17 +235,20 @@ export function todayInZone(zone?: string, now = new Date()): string {
     .join("-");
 }
 
+// Building an Intl formatter costs far more than using one, and lists format several dates per row.
+const calendarDate = (month: "long" | "short") =>
+  new Intl.DateTimeFormat("en-US", { month, day: "numeric", year: "numeric", timeZone: "UTC" });
+
+const shortDate = calendarDate("short");
+
+const longDate = calendarDate("long");
+
 export function formatDate(date: string | null, long = false): string {
   if (!date || !isDate(date)) {
     return "Not known";
   }
 
-  return new Intl.DateTimeFormat("en-US", {
-    month: long ? "long" : "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T00:00:00Z`));
+  return (long ? longDate : shortDate).format(new Date(`${date}T00:00:00Z`));
 }
 
 export function returnDeadline(p: VerificationDraft): Deadline {
@@ -422,16 +425,26 @@ export function returnStatus(p: Purchase, today = todayInZone()): ReturnStatus {
   };
 }
 
+const currencyFormats = new Map<string, Intl.NumberFormat>();
+
+function currencyFormat(currency: string): Intl.NumberFormat {
+  let format = currencyFormats.get(currency);
+
+  if (!format) {
+    format = new Intl.NumberFormat("en-US", { style: "currency", currency });
+    currencyFormats.set(currency, format);
+  }
+
+  return format;
+}
+
 export function money(p: Pick<Purchase, "amount" | "currency">): string {
   if (!p.amount) {
     return "Amount not entered";
   }
 
   try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: p.currency,
-    }).format(Number(p.amount));
+    return currencyFormat(p.currency).format(Number(p.amount));
   } catch {
     return `${p.currency} ${p.amount}`;
   }
