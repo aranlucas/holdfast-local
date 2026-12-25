@@ -7,77 +7,92 @@ description: Verify Holdfast by driving the production build in a headless brows
 
 `pnpm run check:ci` covers the suites. This uses the built app like a person with a receipt. Use made-up receipts only. No secrets are needed.
 
+Run every block from the repository root, in one bash or zsh shell. You need Node.js, pnpm, jq, perl, lsof and Google Chrome.
+
 ## Launch
 
+The run builds a copy of your working tree in a temporary folder, with a temporary home folder and an empty environment. Your checkout, its `.git`, `node_modules` and `dist` stay as they are. Portless serves the copy through a private proxy, so several runs can share the machine.
+
 ```sh
-OUT=$(mktemp -d); echo $OUT
-pnpm install --frozen-lockfile && pnpm run build
-PORT=4320 node server.mjs > $OUT/app.log 2>&1 & echo $! > $OUT/app.pid
-curl -s --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4320/health; echo
-pw() { (cd $OUT && npx -y @playwright/cli@latest -s=holdfast "$@"); }
-tap() { pw --raw click "getByRole('button', { name: '$1' })"; }
-tick() { pw --raw check "getByRole('checkbox', { name: '$1' })"; }
-fill() { pw --raw fill "getByLabel('$1', { exact: true })" "$2"; }
-shelf() { sleep 1; pw --raw find --regex 'button "Open' | grep -o 'button "Open[^"]*"' || echo 'shelf is empty'; }
-pw open http://127.0.0.1:4320/
+inside() { cd "${1:?run Launch first}" && shift && exec env -i PATH="$NODE_BIN:$PATH" HOME="$RUN/home" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 HUSKY=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 PORTLESS_STATE_DIR="$RUN/portless" PORTLESS_PORT="${PROXY_PORT:-}" PORTLESS_HTTPS=0 PORTLESS_SYNC_HOSTS=0 "$@"; }
+at() { (inside "$@"); }
+sources() { (cd "${ROOT:?}" && git --no-optional-locks -c core.quotePath=false -c core.fsmonitor=false ls-files -co --exclude-standard | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done); }
+owner() { [ -n "$2" ] && [ "$(lsof -nP -t -iTCP:"$1" -sTCP:LISTEN | sort -u)" = "$2" ]; }
+kin() { local p; echo "$1"; for p in $(pgrep -P "$1"); do kin "$p"; done; }
+born() { echo $(ps -o lstart= -p "$1"); }
+track() { local p g; [ -n "$1" ] && for p in $(kin "$1"); do for g in $(ps -o pgid= -p "$p"); do [ "$g" = "$(echo $(ps -o pgid= -p $$))" ] || grep -q "^$g " "$RUN/groups" || echo "$g $(born "$g")" >> "$RUN/groups"; done; done; }
+living() { local g at; while read -r g at; do [ -n "$(born "$g")" ] && [ "$(born "$g")" != "$at" ] || { pgrep -g "$g" > /dev/null && echo "$g"; }; done < "${RUN:?}/groups"; }
+launch() {
+  [ -z "${RUN:-}" ] || { echo "RUN is set: clean up the earlier run first"; return 1; }
+  ROOT=$PWD LAUNCHED= CHECKED= APP= PROXY_PORT= APP_PORT= NODE_BIN=$(dirname "$(node -p process.execPath)") EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)}
+  RUN=$(mktemp -d "$(cd "${TMPDIR:-/tmp}" && pwd)/verify-holdfast.XXXXXX") && COPY=$RUN/app && : > "$RUN/groups" && mkdir -p "$COPY" "$RUN/home" "$EVIDENCE" || return 1
+  sources > "$RUN/sources" && tar -cf - -T "$RUN/sources" | tar -xf - -C "$COPY" || return 1
+  { at "$COPY" pnpm install --frozen-lockfile && at "$COPY" pnpm run build && at "$COPY" npm install --prefix "$RUN/cli" @playwright/cli@0.1.27; } > "$EVIDENCE/build.log" 2>&1 < /dev/null || { tail -20 "$EVIDENCE/build.log"; return 1; }
+  PROXY_PORT=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+  inside "$COPY" perl -e 'setpgrp; exec @ARGV' node_modules/.bin/portless run --no-worktree --name verify.holdfast node server.mjs > "$EVIDENCE/app.log" 2>&1 < /dev/null & APP=$!
+  local i; for i in $(seq 60); do
+    sleep 0.5; PROXY=$(cat "$RUN/portless/proxy.pid" 2> /dev/null); track "$APP"; track "$PROXY"; kill -0 "$APP" || break
+    owner "$PROXY_PORT" "$PROXY" && at "$COPY" node_modules/.bin/portless list --json < /dev/null | jq -r '.routes[] | "\(.pid) \(.port) \(.url)"' > "$RUN/route" && read -r ROUTE_PID APP_PORT URL < "$RUN/route" && curl -sf "$URL/health" && LAUNCHED=$RUN && return
+  done
+  tail -20 "$EVIDENCE/app.log"; return 1
+}
+launch; echo " launch $?"
 ```
 
-Ready when `pw find "Ready to work offline"` matches. Data lives in this browser session's IndexedDB, so closing the session wipes it. A new shell needs `OUT` and the functions again.
+`ok launch 0` means the server answers. Anything else: read `build.log` and `app.log` in `$EVIDENCE`, clean up and stop.
+
+## Doctor
+
+```sh
+doctor() {
+  local bad=0; CHECKED=
+  check() { if eval "$2" > /dev/null 2>&1; then echo "ok      $1"; else echo "FAILED  $1"; bad=1; fi; }
+  same() { local f; sources | cmp - "$RUN/sources" && while IFS= read -r f; do cmp "$ROOT/$f" "$COPY/$f" || return 1; done < "$RUN/sources"; }
+  loopback() { local g p; ! for g in $(living); do for p in $(pgrep -g "$g"); do lsof -nP -a -p "$p" -iTCP -sTCP:LISTEN -Fn; done; done | grep '^n' | grep -v '^n127\.0\.0\.1:\|^n\[::1\]:'; }
+  check "Launch passed" '[ -n "${LAUNCHED:-}" ] && [ "$LAUNCHED" = "$RUN" ]'
+  check "app process is alive and owns the route" 'kill -0 "$APP" && [ "$ROUTE_PID" = "$APP" ]'
+  check "proxy port is ours" 'owner "$PROXY_PORT" "$PROXY" && at "$COPY" node_modules/.bin/portless doctor'
+  check "app port is ours" 'owner "$APP_PORT" "$(pgrep -P "$APP")"'
+  check "servers listen on loopback only" loopback
+  check "copy matches this checkout" same
+  check "page is this build" 'curl -sf "$URL/" | cmp - "$COPY/dist/index.html"'
+  [ $bad = 0 ] && CHECKED=$RUN
+}
+doctor; echo "doctor $?"
+```
+
+Go on only after `doctor 0`: the helpers refuse to run without it. After you change a file, clean up and launch again.
 
 ## Drive
 
-```sh
-# Paste a receipt whose date is ambiguous: the app must leave the date empty
-tap 'Add receipt'
-fill 'Receipt text' $'Merchant: Verify Store\nDate: 02/03/2026\nItem: Commuter bag\nTotal: USD 59.00'
-tap 'Verify three facts' && tick 'I checked the merchant, item, and amount.' && tap 'Confirm & continue'
-pw --raw eval '() => "date: " + document.querySelector("input[type=date]").value'
-# 14 days from delivery on 4 March, delivery is day 1: the detail must say March 17, 2026
-fill 'Purchase date' 2026-03-02 && fill 'Delivery / received date' 2026-03-04
-tick 'I checked the purchase date' && tap 'Confirm & continue'
-pw --raw select "getByLabel('Return rule', { exact: true })" days && fill 'Return window (days)' 14
-pw --raw select "getByLabel('Return window starts on')" arrival && tick 'Count the start date as day 1'
-fill 'Policy source label' 'Verify receipt' && fill 'Policy text and conditions' '14 days from delivery.'
-tick 'I checked the item-specific rule' && tap 'Save to my shelf'
-pw find 'March 17, 2026'
-# The packet holds the original receipt and the facts
-tap 'Export proof packet'
-unzip -l $OUT/.playwright-cli/*.zip && unzip -p $OUT/.playwright-cli/*.zip proof-packet.html | grep -c 'Commuter bag'
-pw screenshot --filename=detail.png
-# Reload keeps the purchase; back up, clear, restore: it comes back
-tap 'Close dialog' && pw --raw reload && shelf
-tap 'My device' && tap 'Download device backup' && sleep 2
-BACKUP=$(cd $OUT && ls -t .playwright-cli/*.zip | head -1); echo $BACKUP
-tap 'Clear this device' && tap 'Yes, clear this device' && pw --raw reload && shelf
-tap 'My device' && pw --raw run-code "async page => { await page.locator('input[aria-label=\"Backup file\"]').setInputFiles('$OUT/$BACKUP') }"
-pw find 'Restored 1 purchase' && pw --raw reload && shelf
-# Offline: the app still loads and opens the purchase
-pw network-state-set offline && pw --raw reload && tap 'Open Commuter bag' && pw find 'March 17, 2026'
-pw network-state-set online && tap 'Close dialog'
-# Phone: true means no sideways scroll
-pw resize 390 844
-pw --raw eval '() => document.documentElement.scrollWidth <= innerWidth'
-pw screenshot --full-page --filename=phone.png
-pw console warning
-```
+First run the helpers block in [features/README.md](features/README.md), which also lists each feature. Then run the files your change touches, or all four for a change to storage, the model or the build. Then try to break what you changed.
 
-Open both screenshots.
+## Evidence
 
-Then try to break your change:
-
-- Leave a fact unticked and continue: "Confirm this fact". Leave the return days empty: "Return days must be a whole number".
-- Drop a file that is not a receipt (`.html`). Expect an error, and a good file must still work after it.
-- Try dates that bend: 29 February, a one-month warranty from 31 January, day 0 against day 1. Work out the answer by hand first.
-- **Add receipt**, then **Try a receipt with two items**. Save one, then **Discard remaining items**: only the saved one stays, at its own price and not the receipt total.
-- Restore a truncated copy of the backup (`head -c 500`). The shelf must not change.
-- Open an item with a confirmed date and use **Export this item’s dates (.ics)**. The file must not hold receipt text, order or serial numbers.
+Screenshots, downloads and logs go to `$EVIDENCE`, outside the repository. Open every screenshot. Check the saved files as well as the screen: they are the proof a user would rely on.
 
 ## Clean up
 
+Run this after every Launch, also a failed one. It stops the process groups this run recorded, so it works when the app, the proxy or the browser has already died.
+
 ```sh
-pw close; kill $(cat $OUT/app.pid)
+cleanup() {
+  local g s i; CHECKED=
+  [ -n "${RUN:-}" ] && [ -f "$RUN/groups" ] || { echo "nothing was launched"; return 0; }
+  [ -d "$RUN/cli" ] && cli close
+  for s in TERM KILL; do
+    for g in $(living); do kill -$s "-$g"; done
+    for i in $(seq 20); do [ -z "$(living)" ] && break; sleep 0.5; done
+  done
+  [ -z "$(living)" ] || { echo "STILL RUNNING, process groups:" $(living); return 1; }
+  [ -n "$PROXY_PORT" ] && lsof -nP -iTCP:"$PROXY_PORT,${APP_PORT:-$PROXY_PORT}" -sTCP:LISTEN && echo "that listener is not from this run: left alone"
+  rm -rf "${RUN:?}"; unset RUN; ls "$EVIDENCE" && echo "no process left from this run, evidence: $EVIDENCE"
+}
+cleanup; echo "cleanup $?"; git --no-optional-locks status --short
 ```
+
+The status must show only your own changes.
 
 ## Report
 
-Give each step you ran, the output that proves it, console errors, and the file paths in `$OUT`. If the build or launch failed, quote the error from `$OUT/app.log`.
+Give each step you ran, the output that proves it, and the evidence path. Say that Safari, Firefox, real phones, real calendar imports and the deployed site were not covered.
