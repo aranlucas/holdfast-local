@@ -27,7 +27,7 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
 2. Export the packet offline and go back online. Expect the file name, then the bag.
 
    ```sh
-   tap 'Open Commuter bag'; save 'Export proof packet' offline.zip; file unzip -l offline.zip
+   tap 'Open Commuter bag'; save 'Export proof packet' offline.zip; evidence unzip -l offline.zip
    act 'await page.context().setOffline(false); return "online"'; shelf
    ```
 

@@ -50,7 +50,7 @@ Preconditions: `doctor 0`.
 
    ```sh
    fresh
-   file node -e 'fs.writeFileSync("bad.html", "<h1>x</h1>"); fs.writeFileSync("good.txt", "Merchant: File Store\nPurchase date: 2026-10-01\nItem: Desk clock\nTotal: USD 24.00")'
+   evidence node -e 'fs.writeFileSync("bad.html", "<h1>x</h1>"); fs.writeFileSync("good.txt", "Merchant: File Store\nPurchase date: 2026-10-01\nItem: Desk clock\nTotal: USD 24.00")'
    tap 'Add receipt' && attach 'Receipt file' bad.html; see 'Other files'
    attach 'Receipt file' good.txt; see 'What did you buy?'
    act 'return await page.getByLabel("Item you are tracking", { exact: true }).inputValue()'

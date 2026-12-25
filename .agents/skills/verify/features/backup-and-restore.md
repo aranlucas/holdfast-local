@@ -20,7 +20,7 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
 
    ```sh
    fresh; add_bag; shelf
-   tap 'My device'; save 'Download device backup' backup.zip; file unzip -l backup.zip
+   tap 'My device'; save 'Download device backup' backup.zip; evidence unzip -l backup.zip
    tap 'Clear this device' && tap 'Yes, clear this device'; see 'This device cabinet is now empty.'
    shelf
    ```
@@ -28,7 +28,7 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
 2. Restore half a file, then a file that is not a backup. Each must show an alert, and the shelf must stay empty.
 
    ```sh
-   file node -e 'const b = fs.readFileSync("backup.zip"); fs.writeFileSync("half.zip", b.subarray(0, b.length / 2)); fs.writeFileSync("not.zip", "hello")'
+   evidence node -e 'const b = fs.readFileSync("backup.zip"); fs.writeFileSync("half.zip", b.subarray(0, b.length / 2)); fs.writeFileSync("not.zip", "hello")'
    alert() { act 'const a = page.getByRole("alert"); await a.waitFor(); return await a.innerText()'; }
    tap 'My device'; attach 'Backup file' half.zip; alert
    shelf

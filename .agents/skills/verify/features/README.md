@@ -11,7 +11,7 @@
 
 ```sh
 ready() { [ -n "${CHECKED:-}" ] && [ "$CHECKED" = "${RUN:-}" ] || { echo "REFUSED: Doctor has not passed"; return 1; }; }
-cli() { at "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" --raw -s="$(basename "$RUN")" "$@" < /dev/null; }
+cli() { in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" --raw -s="$(basename "$RUN")" "$@" < /dev/null; }
 js() { jq -n --arg text "$1" '$text'; }
 act() { local out; ready || return 1; out=$(cli run-code "async page => { page.setDefaultTimeout(10000); $1 }" 2>&1) && echo "$out" || { echo "FAILED: $1"; echo "$out"; return 1; }; }
 tap() { act "await page.getByRole('button', { name: $(js "$1") }).click(); return 'tapped'"; }
@@ -23,8 +23,8 @@ save() { act "const d = page.waitForEvent('download'); await page.getByRole('but
 see() { act "const t = page.getByText($(js "$1")).first(); await t.waitFor(); return await t.innerText()"; }
 shelf() { act "await page.reload(); await page.getByRole('heading', { name: 'Your shelf' }).waitFor(); await page.getByText('Opening your local cabinet').waitFor({ state: 'hidden' }); return (await page.getByRole('button', { name: /^Open / }).allInnerTexts()).join(' | ').replace(/\\s+/g, ' ') || 'shelf is empty'"; }
 shot() { act "await page.screenshot({ path: $(js "$EVIDENCE/$1.png"), fullPage: true }); return 'saved'"; }
-file() { ready && (cd "$EVIDENCE" && "$@"); }
-fresh() { local out; ready || return 1; cli close > /dev/null 2>&1; out=$(at "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" -s="$(basename "$RUN")" open "$URL/" < /dev/null 2>&1); track "$(echo "$out" | sed -n 's/.*opened with pid \([0-9]*\).*/\1/p')"; see 'Ready to work offline' || echo "$out"; }
+evidence() { ready && (cd "$EVIDENCE" && "$@"); }
+fresh() { local out; ready || return 1; cli close > /dev/null 2>&1; out=$(in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" -s="$(basename "$RUN")" open "$URL/" < /dev/null 2>&1); track "$(echo "$out" | sed -n 's/.*opened with pid \([0-9]*\).*/\1/p')"; see 'Ready to work offline' || echo "$out"; }
 ```
 
 Every helper prints what the page shows. A `FAILED:` or `REFUSED:` line is a finding. `fresh` opens a new browser with an empty cabinet: records live in that browser only, so closing it wipes them.
