@@ -24,7 +24,7 @@ see() { act "const t = page.getByText($(js "$1")).first(); await t.waitFor(); re
 shelf() { act "await page.reload(); await page.getByRole('heading', { name: 'Your shelf' }).waitFor(); await page.getByText('Opening your local cabinet').waitFor({ state: 'hidden' }); return (await page.getByRole('button', { name: /^Open / }).allInnerTexts()).join(' | ').replace(/\\s+/g, ' ') || 'shelf is empty'"; }
 shot() { act "await page.screenshot({ path: $(js "$EVIDENCE/$1.png"), fullPage: true }); return 'saved'"; }
 evidence() { ready && (cd "$EVIDENCE" && "$@"); }
-fresh() { local out; ready || return 1; cli close > /dev/null 2>&1; out=$(in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" -s="$(basename "$RUN")" open "$URL/" < /dev/null 2>&1); track "$(echo "$out" | sed -n 's/.*opened with pid \([0-9]*\).*/\1/p')"; see 'Ready to work offline' || echo "$out"; }
+fresh() { local out daemon; ready || return 1; daemon=$(verify_run close) || return 1; if [ -n "$daemon" ]; then cli close > /dev/null || return 1; fi; out=$(in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" -s="$(basename "$RUN")" open "$URL/" < /dev/null 2>&1); verify_run browser "$(echo "$out" | sed -n 's/.*opened with pid \([0-9]*\).*/\1/p')" || return 1; see 'Ready to work offline' || echo "$out"; }
 ```
 
 Every helper prints what the page shows. A `FAILED:` or `REFUSED:` line is a finding. `fresh` opens a new browser with an empty cabinet: records live in that browser only, so closing it wipes them.
