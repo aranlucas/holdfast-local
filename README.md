@@ -1,6 +1,8 @@
 # Holdfast
 
-**Keep the proof. Lose the paper pile.** A private, local-first receipt cabinet that turns a receipt into a transparent return/warranty timeline and a ready-to-export proof packet.
+Save a receipt, see when the return window and warranty close, and export the proof you need for a claim. Holdfast stores records in the current browser. Make a backup before moving to another device or clearing site data.
+
+![A receipt rolls out of a small green filing cabinet beside a clock and envelope.](docs/images/cover.jpg)
 
 ## Run
 
