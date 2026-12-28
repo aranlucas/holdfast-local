@@ -14,15 +14,8 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
-import {
-  daysLeft,
-  formatDate,
-  money,
-  returnDeadline,
-  returnStatus,
-  warrantyDeadline,
-} from "./model";
-import { deadlineQueue } from "./policy-events";
+import { formatDate, money, returnDeadline, returnStatus, warrantyDeadline } from "./model";
+import type { shelfDeadlines } from "./policy-events";
 import type { Purchase } from "./model";
 
 function ItemIcon({ item }: ItemIconProps) {
@@ -93,7 +86,7 @@ function CheckStamp() {
 
 type ShelfProps = {
   purchases: Purchase[];
-  soon: Purchase[];
+  deadlines: ReturnType<typeof shelfDeadlines>;
   today: string;
   busy: boolean;
   filter: string;
@@ -106,9 +99,12 @@ type ShelfProps = {
   onDropFile: (file?: File) => void;
 };
 
-type PurchaseRowProps = Pick<ShelfProps, "today" | "onSelect"> & { p: Purchase };
+type PurchaseRowProps = Pick<ShelfProps, "today" | "onSelect"> & {
+  p: Purchase;
+  warrantySoon: boolean;
+};
 
-function PurchaseRow({ p, today, onSelect }: PurchaseRowProps) {
+function PurchaseRow({ p, today, onSelect, warrantySoon }: PurchaseRowProps) {
   const status = returnStatus(p, today);
   const ret = returnDeadline(p);
   const war = warrantyDeadline(p);
@@ -136,9 +132,10 @@ function PurchaseRow({ p, today, onSelect }: PurchaseRowProps) {
         <span className={`status ${status.tone}`}>{status.label}</span>
         <small>{ret.date ? formatDate(ret.date) : "Rule not confirmed"}</small>
       </span>
-      <span className="warranty-cell">
+      <span className={warrantySoon ? "warranty-cell upcoming" : "warranty-cell"}>
         <ShieldCheck size={14} />
         <span>
+          {warrantySoon ? <span className="warranty-label">Warranty · </span> : null}
           {war.date
             ? formatDate(war.date)
             : war.state === "none"
@@ -151,9 +148,9 @@ function PurchaseRow({ p, today, onSelect }: PurchaseRowProps) {
   );
 }
 
-function DeadlineQueue({ purchases, today }: Pick<ShelfProps, "purchases" | "today">) {
-  const entries = deadlineQueue(purchases, today);
+type DeadlineQueueProps = { entries: ShelfProps["deadlines"]["queue"] };
 
+function DeadlineQueue({ entries }: DeadlineQueueProps) {
   if (!entries.length) {
     return null;
   }
@@ -177,28 +174,18 @@ function DeadlineQueue({ purchases, today }: Pick<ShelfProps, "purchases" | "tod
 }
 
 function ShelfSpotlight({
-  soon,
+  deadlines,
   purchases,
   today,
   setFilter,
   onSelect,
-}: Pick<ShelfProps, "soon" | "purchases" | "today" | "setFilter" | "onSelect">) {
+}: Pick<ShelfProps, "deadlines" | "purchases" | "today" | "setFilter" | "onSelect">) {
   const unknown = purchases.filter(
     (p) => returnStatus(p, today).key === "unknown" && p.outcome === "active",
   );
 
-  const spotlightEntry = soon
-    .flatMap((purchase) => {
-      const date = returnDeadline(purchase).date;
-      const left = daysLeft(date, today);
-
-      return date && left !== null ? [{ purchase, date, left }] : [];
-    })
-    // oxlint-disable-next-line unicorn/no-array-sort -- Sort only this newly filtered or mapped array; the browser target remains ES2022.
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-
-  if (spotlightEntry) {
-    const { purchase: spotlight, left } = spotlightEntry;
+  if (deadlines.spotlight) {
+    const { p: spotlight, kind, left } = deadlines.spotlight;
 
     return (
       <button type="button" className="spotlight" onClick={() => onSelect(spotlight.id)}>
@@ -206,10 +193,12 @@ function ShelfSpotlight({
           <CalendarDays size={23} />
         </span>
         <span>
-          <strong>A good time to decide.</strong>
+          <strong>
+            {kind === "warranty" ? "Time to check your warranty." : "A good time to decide."}
+          </strong>
           <span>
-            {spotlight.item} · your recorded return date is{" "}
-            {left === 0 ? "today" : `in ${left} days`}.
+            {spotlight.item} · your recorded {kind} date is{" "}
+            {left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`}.
           </span>
         </span>
         <span className="spotlight-action">
@@ -275,7 +264,7 @@ function FirstReceipt({
 
 export function Shelf({
   purchases,
-  soon,
+  deadlines,
   today,
   busy,
   filter,
@@ -287,19 +276,25 @@ export function Shelf({
   onDemo,
   onDropFile,
 }: ShelfProps) {
-  const visible = purchases
-    .filter(
-      (p) =>
-        (filter === "all" || returnStatus(p, today).key === filter) &&
-        `${p.item} ${p.merchant} ${p.orderNumber}`.toLowerCase().includes(search.toLowerCase()),
-    )
-    // oxlint-disable-next-line unicorn/no-array-sort -- Sort only this newly filtered or mapped array; the browser target remains ES2022.
-    .sort((a, b) => {
-      const da = returnDeadline(a).date;
-      const db = returnDeadline(b).date;
+  const query = search.toLowerCase();
 
-      return (da ?? "9999").localeCompare(db ?? "9999");
-    });
+  const matchesSearch = (p: Purchase) =>
+    `${p.item} ${p.merchant} ${p.orderNumber}`.toLowerCase().includes(query);
+
+  const visible =
+    filter === "soon"
+      ? [...deadlines.upcoming].filter(matchesSearch)
+      : purchases
+          .filter(
+            (p) => matchesSearch(p) && (filter === "all" || returnStatus(p, today).key === filter),
+          )
+          // oxlint-disable-next-line unicorn/no-array-sort -- Sort a fresh array on ES2022.
+          .sort((a, b) => {
+            const da = returnDeadline(a).date;
+            const db = returnDeadline(b).date;
+
+            return (da ?? "9999").localeCompare(db ?? "9999");
+          });
 
   return (
     <>
@@ -332,12 +327,12 @@ export function Shelf({
       </section>
       <ShelfSpotlight
         purchases={purchases}
-        soon={soon}
+        deadlines={deadlines}
         today={today}
         setFilter={setFilter}
         onSelect={onSelect}
       />
-      <DeadlineQueue purchases={purchases} today={today} />
+      <DeadlineQueue entries={deadlines.queue} />
       <section className="shelf-section">
         <div className="shelf-title">
           <h2>
@@ -390,7 +385,13 @@ export function Shelf({
             </div>
             <div className="purchase-list">
               {visible.map((p) => (
-                <PurchaseRow key={p.id} p={p} today={today} onSelect={onSelect} />
+                <PurchaseRow
+                  key={p.id}
+                  p={p}
+                  today={today}
+                  onSelect={onSelect}
+                  warrantySoon={deadlines.warranties.has(p)}
+                />
               ))}
               {!visible.length ? (
                 <div className="empty-results">
