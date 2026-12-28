@@ -390,6 +390,8 @@ export function daysLeft(date: string | null, today = todayInZone()): number | n
 
 type ReturnStatus = { label: string; tone: string; key: string };
 
+export const UPCOMING_DAYS = 7;
+
 export function returnStatus(p: Purchase, today = todayInZone()): ReturnStatus {
   if (p.outcome !== "active") {
     return {
@@ -420,8 +422,8 @@ export function returnStatus(p: Purchase, today = todayInZone()): ReturnStatus {
 
   return {
     label: left === 1 ? "1 day left" : `${left} days left`,
-    tone: left <= 7 ? "urgent" : "open",
-    key: left <= 7 ? "soon" : "open",
+    tone: left <= UPCOMING_DAYS ? "urgent" : "open",
+    key: left <= UPCOMING_DAYS ? "soon" : "open",
   };
 }
 

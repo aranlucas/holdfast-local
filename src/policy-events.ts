@@ -1,4 +1,4 @@
-import { returnDeadline, warrantyDeadline } from "./model";
+import { daysLeft, returnDeadline, UPCOMING_DAYS, warrantyDeadline } from "./model";
 import type { Purchase } from "./model";
 
 function policyDeadlines(p: Purchase) {
@@ -44,4 +44,31 @@ export function deadlineQueue(purchases: Purchase[], today: string) {
         return a.date.localeCompare(b.date);
       })
   );
+}
+
+type Spotlight = { p: Purchase; kind: string; left: number };
+
+export function shelfDeadlines(purchases: Purchase[], today: string) {
+  const queue = deadlineQueue(purchases, today);
+  const upcoming = new Set<Purchase>();
+  const warranties = new Set<Purchase>();
+  let spotlight: Spotlight | undefined;
+
+  // The queue is chronological with unknowns last. Keep each purchase at its earliest date.
+  for (const { p, kind, date } of queue) {
+    const left = daysLeft(date, today);
+
+    if (left === null || left > UPCOMING_DAYS) {
+      break;
+    }
+
+    spotlight ??= { p, kind, left };
+    upcoming.add(p);
+
+    if (kind === "warranty") {
+      warranties.add(p);
+    }
+  }
+
+  return { queue, upcoming, warranties, spotlight };
 }

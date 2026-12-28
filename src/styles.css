@@ -772,6 +772,12 @@ main {
   color: #57684f;
   font-size: 11px;
 }
+.warranty-cell.upcoming {
+  font-weight: 600;
+}
+.warranty-label {
+  display: none;
+}
 .row-chevron {
   color: #57684f;
 }
@@ -1847,6 +1853,14 @@ main {
   }
   .warranty-cell {
     display: none;
+  }
+  .warranty-cell.upcoming {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .warranty-label {
+    display: inline;
   }
   .list-head,
   .purchase-row {

@@ -746,3 +746,35 @@ test("adding the sample shelf queues upcoming dates with sources before unknowns
     /Everyday trail shoes · Warranty · Unknown date/,
   ]);
 });
+
+test.describe("warranty reminders", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("Coming up keeps a warranty through the last hour of a 25-hour day", async ({ page }) => {
+    // 11:30 pm in Los Angeles on November 1, after the clocks went back.
+    await page.clock.install({ time: new Date("2026-11-02T07:30:00Z") });
+    await open(page);
+    await paste(page, "Merchant: Test Shop\nDate: 2025-11-01\nItem: Desk clock\nTotal: USD 18.00");
+    await fact(page, "I checked the merchant, item, and amount.");
+    await fact(page, "I checked the purchase date and any delivery date.");
+    await page.getByLabel("Return rule", { exact: true }).selectOption("days");
+    await page.getByLabel("Warranty rule", { exact: true }).selectOption("months");
+    await page.getByLabel("Policy source label").fill("Synthetic clock policy");
+    await page.getByRole("checkbox", { name: /I checked the item-specific rule/ }).check();
+    await page.getByRole("button", { name: "Save to my shelf" }).click();
+    await expect(page.getByRole("dialog").getByText("November 1, 2026")).toBeVisible();
+    await page.reload();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Coming up", exact: true }).click();
+    const row = page.getByRole("button", { name: "Open Desk clock" });
+    await expect(row.getByText(/Nov 1, 2026/)).toBeVisible();
+    await page
+      .getByRole("button", { name: /Desk clock · your recorded warranty date is today/ })
+      .click();
+    await expect(page.getByRole("heading", { name: "Desk clock", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Close dialog" }).click();
+
+    await page.clock.fastForward("30:00");
+    await expect(page.getByRole("heading", { name: "Nothing in this view." })).toBeVisible();
+  });
+});

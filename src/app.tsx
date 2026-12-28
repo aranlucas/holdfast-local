@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Plus, ShieldCheck } from "lucide-react";
 import { Shelf } from "./shelf";
@@ -9,7 +9,8 @@ import { Privacy } from "./privacy";
 import { Timeline } from "./timeline";
 import { Verifier } from "./verifier";
 import { Notice } from "./ui";
-import { formatDate, returnStatus, todayInZone } from "./model";
+import { formatDate, todayInZone } from "./model";
+import { shelfDeadlines } from "./policy-events";
 import type { Purchase } from "./model";
 import { demoPurchases } from "./samples";
 import { clearPurchases, loadPurchases, saveMany, savePurchase } from "./storage";
@@ -331,7 +332,7 @@ export default function App() {
     }
   }
 
-  const soon = purchases.filter((p) => returnStatus(p, today).key === "soon");
+  const deadlines = useMemo(() => shelfDeadlines(purchases, today), [purchases, today]);
 
   const detail = purchases.find((p) => p.id === selected);
 
@@ -344,7 +345,7 @@ export default function App() {
         page={page}
         setPage={setPage}
         count={purchases.length}
-        hasUpcoming={soon.length > 0}
+        hasUpcoming={deadlines.upcoming.size > 0}
       />
       <div className="workspace">
         <header className="topbar">
@@ -367,7 +368,7 @@ export default function App() {
           {page === "shelf" && loaded ? (
             <Shelf
               purchases={purchases}
-              soon={soon}
+              deadlines={deadlines}
               today={today}
               busy={busy}
               filter={filter}
