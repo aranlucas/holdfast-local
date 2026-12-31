@@ -68,7 +68,6 @@ export const backupRecord = z
       )
       .max(MAX_ATTACHMENTS),
   })
-
   .superRefine((record, context) => {
     if (new Set(record.attachments.map((item) => item.id)).size !== record.attachments.length) {
       context.addIssue({
@@ -88,12 +87,12 @@ export const backupRecord = z
     }
   });
 
-export const legacyBackupManifest = z.object({
+const legacyBackupManifest = z.object({
   schemaVersion: z.literal(1),
   purchases: z.array(backupRecord),
 });
 
-export const backupManifest = z.object({
+const backupManifest = z.object({
   schemaVersion: z.literal(2),
   backupId: z.uuid(),
   exportedAt: z.iso.datetime(),

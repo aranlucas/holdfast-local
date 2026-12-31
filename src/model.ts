@@ -125,7 +125,7 @@ export function blankPolicy(): Policy {
   };
 }
 
-export function blankEvidence(): Evidence {
+function blankEvidence(): Evidence {
   return {
     confidence: "unknown",
     excerpt: "",
@@ -452,7 +452,7 @@ export function money(p: Pick<Purchase, "amount" | "currency">): string {
   }
 }
 
-export type ValidationGroup = "facts" | "dates" | "policy";
+type ValidationGroup = "facts" | "dates" | "policy";
 
 export type PurchaseIssue = { group: ValidationGroup; message: string };
 
@@ -491,7 +491,6 @@ export function purchaseIssues(p: VerificationDraft): PurchaseIssue[] {
   const q = p.policy;
 
   if (
-    (q.returnMode === "days" || q.warrantyMode === "months") &&
     ((q.returnMode === "days" && q.startOn === "arrival") ||
       (q.warrantyMode === "months" && q.warrantyStartOn === "arrival")) &&
     !isDate(p.arrivalDate)
