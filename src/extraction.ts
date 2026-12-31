@@ -146,9 +146,17 @@ export function extractReceipt(text: string, label = "Pasted receipt"): Purchase
     }
   }
 
+  const labeledDate = lines.find((l) =>
+    /^(purchase date|date|purchased|transaction date)\s*:/i.test(l.value),
+  );
+
   const dateLine =
-    lines.find((l) => /^(purchase date|date|purchased|transaction date)\s*:/i.test(l.value)) ??
-    lines.find((l) => dateCandidate(l.value).value || dateCandidate(l.value).ambiguous);
+    labeledDate ??
+    lines.find((l) => {
+      const candidate = dateCandidate(l.value);
+
+      return candidate.value || candidate.ambiguous;
+    });
 
   if (dateLine) {
     const d = dateCandidate(dateLine.value);
@@ -158,10 +166,8 @@ export function extractReceipt(text: string, label = "Pasted receipt"): Purchase
         "purchaseDate",
         d.value,
         dateLine,
-        /^(purchase date|date|purchased|transaction date)\s*:/i.test(dateLine.value)
-          ? "high"
-          : "medium",
-        /^(purchase date|date|purchased|transaction date)\s*:/i.test(dateLine.value)
+        labeledDate ? "high" : "medium",
+        labeledDate
           ? "Unambiguous calendar date. Verify the purchase date."
           : "First readable date; it may be an invoice or delivery date. Verify the purchase date yourself.",
       );

@@ -9,9 +9,9 @@ import type { Entry, FileEntry } from "@zip.js/zip.js/lib/zip-core-native.js";
 
 export const BACKUP_PART_BYTES = 60 * 1024 * 1024;
 
-export const BACKUP_PAYLOAD_BYTES = 48 * 1024 * 1024;
+const BACKUP_PAYLOAD_BYTES = 48 * 1024 * 1024;
 
-export const BACKUP_PART_ENTRIES = 4096;
+const BACKUP_PART_ENTRIES = 4096;
 
 export const BACKUP_METADATA_BYTES = 1024 * 1024;
 
