@@ -68,20 +68,15 @@ export async function savePurchase(p: Purchase): Promise<void> {
 async function writePurchases(
   tx: IDBPTransaction<HoldfastDB, PurchaseStores, "readwrite">,
   purchases: Purchase[],
-  replace: boolean,
 ) {
   try {
-    if (replace) {
-      await tx.store.clear();
-    }
-
     for (const p of purchases) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- Wait for each write to complete so a failure stops subsequent writes before transaction cleanup.
       await tx.store.put(p);
     }
   } catch (error) {
     try {
-      // A synchronous put/clear exception does not abort IndexedDB automatically.
+      // A synchronous put exception does not abort IndexedDB automatically.
       tx.abort();
     } catch (abortError) {
       // Request failures can already have aborted the native transaction.
@@ -97,18 +92,18 @@ async function writePurchases(
 }
 
 /**
- * Commit a complete batch, optionally replacing the cabinet in the same transaction.
+ * Commit a complete batch in one transaction.
  * On failure, wait for rollback and reject with the original write error. Callers
  * may retry the batch; no successful prefix is left behind.
  */
-export async function saveMany(purchases: Purchase[], replace = false): Promise<void> {
+export async function saveMany(purchases: Purchase[]): Promise<void> {
   const database = await db();
 
   try {
     const tx = database.transaction("purchases", "readwrite");
     // Observe both promises immediately, including an abort after a failed request.
     // Prefer the causal write error over the transaction's secondary AbortError.
-    const results = await Promise.allSettled([writePurchases(tx, purchases, replace), tx.done]);
+    const results = await Promise.allSettled([writePurchases(tx, purchases), tx.done]);
 
     for (const result of results) {
       if (result.status === "rejected") {

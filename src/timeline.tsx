@@ -16,10 +16,8 @@ export function Timeline({ purchases, onSelect }: TimelineProps) {
     // oxlint-disable-next-line unicorn/no-array-sort -- Sort a fresh array with the ES2022 browser target.
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  const unknown = purchases.filter(
-    (p) =>
-      p.outcome === "active" &&
-      (returnDeadline(p).state === "unknown" || warrantyDeadline(p).state === "unknown"),
+  const unknown = active.filter(
+    (p) => returnDeadline(p).state === "unknown" || warrantyDeadline(p).state === "unknown",
   );
 
   return (
