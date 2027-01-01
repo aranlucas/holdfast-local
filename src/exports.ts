@@ -10,12 +10,10 @@ import type { Purchase } from "./model";
 import JSZip from "jszip";
 
 export function safeName(name: string): string {
-  return (
-    name
-      .replaceAll(/[^a-zA-Z0-9._ -]/g, "_")
-      .replace(/^\.+/, "")
-      .slice(0, 100) || "evidence"
-  );
+  const safe = name.replaceAll(/[^a-zA-Z0-9._ -]/g, "_").replace(/^\.+/, "");
+  const extension = safe.length > 100 ? (safe.match(/\.[a-zA-Z0-9]{1,10}$/)?.[0] ?? "") : "";
+
+  return safe.slice(0, 100 - extension.length) + extension || "evidence";
 }
 
 const htmlEntities = new Map([

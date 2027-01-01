@@ -194,6 +194,20 @@ describe("portable, safe proof and backup exports", () => {
     expect(purchaseJson).not.toHaveProperty("attachments.0.blob");
     expect(await p.attachments[0].blob.text()).toBe("abc");
   });
+  it("keeps the file type of evidence with a long name", async () => {
+    const p = fixture();
+    p.attachments = [
+      {
+        id: "original",
+        name: `${"scanned receipt ".repeat(10)}.pdf`,
+        type: "application/pdf",
+        size: 3,
+        blob: new Blob(["abc"]),
+      },
+    ];
+    const zip = await JSZip.loadAsync(await (await exportPacket(p)).arrayBuffer());
+    expect(zip.file(/^evidence\//)[0].name).toMatch(/\.pdf$/);
+  });
   it("rejects a proof packet used as a backup", async () => {
     const packet = await exportPacket(fixture());
     await expect(importBackup([new File([packet], "proof.zip")])).rejects.toThrow(

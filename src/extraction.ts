@@ -38,6 +38,25 @@ function dateCandidate(raw: string): DateCandidate {
   return { value: "", ambiguous: false };
 }
 
+/** Accept 1,299.00 and 1.299,00; return an empty string when the separators are unclear. */
+function totalAmount(line: string): string {
+  const total = line.match(
+    /^(?:grand total|order total|total|amount paid)\s*:?\s*(?:USD|EUR|GBP|CAD|AUD|\$|€|£)?\s*([\d,.]+)\s*(?:USD|EUR|GBP|CAD|AUD)?$/i,
+  );
+
+  const parts = total?.[1]
+    .replace(/[.,]+$/, "")
+    .match(/^(\d+|[1-9]\d{0,2}(?:,\d{3})+(?!,)|[1-9]\d{0,2}(?:\.\d{3})+(?!\.))(?:[.,](\d{1,2}))?$/);
+
+  if (!parts) {
+    return "";
+  }
+
+  const whole = parts[1].replaceAll(/[.,]/g, "");
+
+  return parts[2] ? `${whole}.${parts[2]}` : whole;
+}
+
 export function extractReceipt(text: string, label = "Pasted receipt"): Purchase {
   const p = blankPurchase();
   p.receiptText = text.slice(0, MAX_RECEIPT_CHARACTERS);
@@ -120,18 +139,12 @@ export function extractReceipt(text: string, label = "Pasted receipt"): Purchase
     }
   }
 
-  const total = lines.find((l) =>
-    /^(grand total|order total|total|amount paid)\s*:?\s*(?:USD|EUR|GBP|CAD|AUD|\$|€|£)?\s*[\d,.]+\s*(?:USD|EUR|GBP|CAD|AUD)?$/i.test(
-      l.value,
-    ),
-  );
+  const total = lines.find((l) => totalAmount(l.value));
 
   if (total) {
-    const amount = total.value.match(/\d[\d,]*\.\d{2}|\d[\d,]*$/)?.[0]?.replaceAll(",", "") ?? "";
-
     set(
       "amount",
-      amount,
+      totalAmount(total.value),
       total,
       "high",
       "Receipt total; it may include other products. Edit for this item.",
@@ -184,7 +197,10 @@ export function extractReceipt(text: string, label = "Pasted receipt"): Purchase
   p.orderNumber =
     lines
       .find((l) => /^(order|receipt|transaction)(?: (?:number|no|id))?\s*[:#]/i.test(l.value))
-      ?.value.replace(/^(order|receipt|transaction)(?: (?:number|no|id))?\s*[:#]\s*/i, "") ?? "";
+      ?.value.replace(
+        /^(order|receipt|transaction)(?: (?:number|no|id))?\s*(?:#\s*:|[:#])\s*/i,
+        "",
+      ) ?? "";
 
   const policyLines = lines.filter((l) =>
     /(return|warranty|final sale|restocking|eligib)/i.test(l.value),

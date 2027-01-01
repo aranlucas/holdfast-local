@@ -19,7 +19,7 @@ export function receiptItems(text: string): ReceiptItem[] {
 
     if (
       !labeled &&
-      /^(merchant|store|date|purchase|order|receipt|total|subtotal|tax|shipping|discount|paid|amount|return|warranty|quantity|change|balance|payment)\b/i.test(
+      /^(?:(?:grand|sub|sales|estimated)[ -]+)?(merchant|store|date|purchase|order|receipt|total|subtotal|tax|shipping|discount|paid|amount|return|warranty|quantity|change|balance|payment)\b/i.test(
         body,
       )
     ) {

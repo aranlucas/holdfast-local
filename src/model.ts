@@ -405,7 +405,7 @@ export function returnStatus(p: Purchase, today = todayInZone()): ReturnStatus {
   const left = daysLeft(deadline.date, today);
 
   if (deadline.state === "none") {
-    return { label: "No stated window", tone: "muted", key: "unknown" };
+    return { label: "No stated window", tone: "muted", key: "none" };
   }
 
   if (left === null) {
