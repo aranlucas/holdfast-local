@@ -319,7 +319,7 @@ export function Detail({ p, onClose, onEdit, onSave, busy }: DetailProps) {
                   <input
                     type="checkbox"
                     id={`checklist-${c.id}`}
-                    checked={p.checklist[c.id]}
+                    checked={p.checklist[c.id] ?? false}
                     disabled={busy}
                     onChange={(e) =>
                       void save({

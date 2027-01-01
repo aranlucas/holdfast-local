@@ -30,6 +30,13 @@ describe("separate item verification from one receipt", () => {
     expect(items[0].confidence).toBe("medium");
     expect(items[1].currency).toBe("GBP");
   });
+  it("does not suggest qualified totals and taxes as products", () => {
+    const items = receiptItems(
+      "Coffee mug $12.00\nSub-total $12.00\nSales tax $1.00\nGrand total: $13.00",
+    );
+
+    expect(items.map((c) => c.item)).toEqual(["Coffee mug"]);
+  });
   it("creates independent unconfirmed policies and keeps complete shared evidence", () => {
     const receipt = extractReceipt(basket);
     receipt.confirmedAt = "2024-02-28T12:00:00Z";

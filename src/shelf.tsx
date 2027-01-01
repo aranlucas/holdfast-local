@@ -130,7 +130,13 @@ function PurchaseRow({ p, today, onSelect, warrantySoon }: PurchaseRowProps) {
       </span>
       <span className="return-cell">
         <span className={`status ${status.tone}`}>{status.label}</span>
-        <small>{ret.date ? formatDate(ret.date) : "Rule not confirmed"}</small>
+        <small>
+          {ret.date
+            ? formatDate(ret.date)
+            : ret.state === "none"
+              ? "None recorded"
+              : "Rule not confirmed"}
+        </small>
       </span>
       <span className={warrantySoon ? "warranty-cell upcoming" : "warranty-cell"}>
         <ShieldCheck size={14} />
