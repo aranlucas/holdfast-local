@@ -53,12 +53,15 @@ it.each([
   expect(extractReceipt(line)).toMatchObject({ amount, currency });
 });
 
-it("leaves a total it cannot read for the user instead of suggesting a wrong amount", () => {
-  const p = extractReceipt("Total: $12.34.56");
+it.each(["Total: $12.34.56", "Total: $1,234.567", "Total: $1,299,00"])(
+  "leaves %s for the user instead of suggesting a wrong amount",
+  (line) => {
+    const p = extractReceipt(line);
 
-  expect(p.amount).toBe("");
-  expect(p.evidence.amount.confidence).toBe("unknown");
-});
+    expect(p.amount).toBe("");
+    expect(p.evidence.amount.confidence).toBe("unknown");
+  },
+);
 
 it.each(["Order #: A-123", "Order #A-123", "Order number: A-123"])(
   "reads the order number in %s",

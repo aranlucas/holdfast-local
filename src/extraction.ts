@@ -46,7 +46,7 @@ function totalAmount(line: string): string {
 
   const parts = total?.[1]
     .replace(/[.,]+$/, "")
-    .match(/^(\d+|[1-9]\d{0,2}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/);
+    .match(/^(\d+|[1-9]\d{0,2}(?:,\d{3})+(?!,)|[1-9]\d{0,2}(?:\.\d{3})+(?!\.))(?:[.,](\d{1,2}))?$/);
 
   if (!parts) {
     return "";
